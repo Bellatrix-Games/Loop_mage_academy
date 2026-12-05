@@ -1,512 +1,510 @@
-import time
 import random
+import time
 
-# Sound support (Windows only)
-try:
-    import winsound
-    SOUND_ENABLED = True
-except:
-    SOUND_ENABLED = False
 
 # --- Player Data ---
 player = {
     "name": "",
     "gems": 0,
-    "hp": 10,
-    "debug_bomb": False,
     "inventory": {
         "potions": 0,
         "scrolls": []
     }
 }
 
+
 # --- Helper Functions ---
-def slow_print(text):
+def slow_print(text, delay=0.02):
     for char in text:
         print(char, end="", flush=True)
-        time.sleep(0.02)
-    print()
-
-def ask(prompt):
-    slow_print(prompt)
-    return input("> ")
-
-def animate(frames, delay=0.15):
-    for frame in frames:
-        print(frame, end="\r", flush=True)
         time.sleep(delay)
     print()
 
-def beep():
-    if SOUND_ENABLED:
-        winsound.Beep(600, 120)
+
+def ask(prompt):
+    slow_print(prompt)
+    return input("> ").strip()
+
+
+def closing_credits():
+    """Show a short closing sequence before the game exits."""
+    slow_print("\nThanks for playing LoopMage Academy!", delay=0.04)
+    time.sleep(1)
+    slow_print("\n             LOOPMAGE ACADEMY", delay=0.05)
+    time.sleep(1)
+    slow_print("\n        Created by: Bellatrix Games", delay=0.04)
+    time.sleep(1)
+    slow_print("\n             Game Over", delay=0.06)
+    time.sleep(2)
+    slow_print("\nGoodbye, apprentice!", delay=0.04)
+
+
 # --- Monsters ---
-monsters = [
+MONSTERS = [
     {"name": "Goblin", "hp": 6, "atk": 2, "reward": 3},
     {"name": "Skeleton", "hp": 8, "atk": 3, "reward": 4},
     {"name": "Wolf", "hp": 10, "atk": 4, "reward": 5},
     {"name": "Orc", "hp": 14, "atk": 5, "reward": 7},
-    {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 8}
+    {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 8},
 ]
 
-# --- LoopMage Class ---
+
+# --- Player Character ---
 class LoopMage:
     def __init__(self):
+        self.reset()
+
+    def reset(self):
         self.level = 1
         self.exp = 0
+        self.exp_to_next_level = 10
         self.max_hp = 10
         self.hp = 10
-        self.mana = 10
         self.max_mana = 10
+        self.mana = 10
         self.spells = ["Spark"]
+
+    def gain_exp(self, amount):
+        self.exp += amount
+        while self.exp >= self.exp_to_next_level:
+            self.exp -= self.exp_to_next_level
+            self.level_up()
 
     def level_up(self):
         self.level += 1
+        self.exp_to_next_level = self.level * 10
         self.max_hp += 3
         self.max_mana += 2
         self.hp = self.max_hp
         self.mana = self.max_mana
         slow_print(f"\n✨ You reached Level {self.level}!")
-        slow_print(f"HP increased to {self.max_hp}, Mana increased to {self.max_mana}.")
+        slow_print(
+            f"HP increased to {self.max_hp}; "
+            f"Mana increased to {self.max_mana}."
+        )
+
+    def recover_mana(self, amount=1):
+        old_mana = self.mana
+        self.mana = min(self.max_mana, self.mana + amount)
+        restored = self.mana - old_mana
+        if restored:
+            slow_print(f"You recover {restored} mana.")
+
 
 mage = LoopMage()
-# --- Spell System ---
+
+SPELL_DATA = {
+    "Spark": (2, 4, "⚡", 2),
+    "Fireball": (4, 7, "🔥", 4),
+    "Ice Shard": (3, 6, "❄️", 3),
+    "Reflect": (0, 0, "", 5),
+    "Dodge": (0, 0, "", 2),
+}
+
+spell_upgrades = {
+    "Spark": {"low": 0, "high": 0},
+    "Fireball": {"low": 0, "high": 0},
+    "Ice Shard": {"low": 0, "high": 0},
+}
+
+
 def cast_spell(spell):
-    spell_data = {
-        "Spark":      (2, 4, "⚡", 2),
-        "Fireball":   (4, 7, "🔥", 4),
-        "Ice Shard":  (3, 6, "❄️", 3),
-        "Reflect":    (0, 0, "", 5),
-        "Dodge":      (0, 0, "", 2)
-    }
-
-    if spell not in spell_data:
+    if spell not in SPELL_DATA:
         slow_print("Unknown spell.")
-        return 0
+        return None
 
-    low, high, icon, cost = spell_data[spell]
+    low, high, icon, cost = SPELL_DATA[spell]
+    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
+    low += upgrade["low"]
+    high += upgrade["high"]
 
     if mage.mana < cost:
         slow_print("Not enough mana!")
-        return 0
+        return None
 
     mage.mana -= cost
 
-    # Defensive spells
     if spell == "Reflect":
         slow_print("You prepare a reflective barrier…")
         return "reflect"
-
     if spell == "Dodge":
         slow_print("You prepare to dodge the next attack…")
         return "dodge"
 
-    # Offensive spells
-    dmg = random.randint(low, high)
-    slow_print(f"You cast {spell}! {icon} It deals {dmg} damage.")
-    return dmg# --- Item System ---
+    damage = random.randint(low, high)
+    slow_print(f"You cast {spell}! {icon} It deals {damage} damage.")
+    return damage
 
-def add_potion(amount=1):
-    player["inventory"]["potions"] += amount
-    slow_print(f"You received {amount} potion(s)!")
+
+# --- Items ---
+def add_potion():
+    player["inventory"]["potions"] += 1
+    slow_print("You received a potion!")
+
 
 def add_scroll(name):
     player["inventory"]["scrolls"].append(name)
     slow_print(f"You received a scroll: {name}!")
 
-def use_item():
-    inv = player["inventory"]
 
-    # If no items at all
-    if inv["potions"] == 0 and len(inv["scrolls"]) == 0:
+def use_item():
+    inventory = player["inventory"]
+    if inventory["potions"] == 0 and not inventory["scrolls"]:
         slow_print("You have no items to use!")
         return None
 
     slow_print("\nChoose an item:")
-    slow_print(f"1. Potion ({inv['potions']} available)")
+    slow_print(f"1. Potion ({inventory['potions']} available)")
     slow_print("2. Scrolls")
-
     choice = ask("Pick an item number")
 
-    # --- Potion Use ---
     if choice == "1":
-        if inv["potions"] <= 0:
+        if inventory["potions"] <= 0:
             slow_print("You have no potions!")
             return None
-
         heal = random.randint(4, 7)
-        mage.hp = min(mage.max_hp, mage.hp + heal)
-        inv["potions"] -= 1
-        slow_print(f"You drink a potion and restore {heal} HP!")
+        actual_heal = min(heal, mage.max_hp - mage.hp)
+        mage.hp += actual_heal
+        inventory["potions"] -= 1
+        slow_print(f"You drink a potion and restore {actual_heal} HP!")
         return "used"
 
-    # --- Scroll Use ---
-    elif choice == "2":
-        if len(inv["scrolls"]) == 0:
+    if choice == "2":
+        if not inventory["scrolls"]:
             slow_print("You have no scrolls!")
             return None
-
         slow_print("\nYour scrolls:")
-        for i, s in enumerate(inv["scrolls"], 1):
-            slow_print(f"{i}. {s}")
-
-        s_choice = ask("Choose a scroll number")
-
-        if not s_choice.isdigit():
+        for index, scroll in enumerate(inventory["scrolls"], 1):
+            slow_print(f"{index}. {scroll}")
+        scroll_choice = ask("Choose a scroll number")
+        if not scroll_choice.isdigit():
             slow_print("Invalid choice.")
             return None
-
-        s_choice = int(s_choice)
-        if s_choice < 1 or s_choice > len(inv["scrolls"]):
+        scroll_choice = int(scroll_choice)
+        if not 1 <= scroll_choice <= len(inventory["scrolls"]):
             slow_print("Invalid scroll.")
             return None
 
-        scroll = inv["scrolls"].pop(s_choice - 1)
-
-        # Scroll effects now return damage instead of modifying target
-        if scroll == "Scroll of Flames":
-            dmg = random.randint(6, 10)
-            slow_print(f"The Scroll of Flames erupts! 🔥 It deals {dmg} damage!")
-            return dmg
-
-        elif scroll == "Scroll of Frost":
-            dmg = random.randint(5, 8)
-            slow_print(f"The Scroll of Frost blasts the enemy! ❄️ It deals {dmg} damage!")
-            return dmg
-
-        elif scroll == "Scroll of Thunder":
-            dmg = random.randint(7, 12)
-            slow_print(f"The Scroll of Thunder crackles! ⚡ It deals {dmg} damage!")
-            return dmg
-
-        else:
+        scroll = inventory["scrolls"].pop(scroll_choice - 1)
+        scroll_damage = {
+            "Scroll of Flames": (6, 10, "🔥"),
+            "Scroll of Frost": (5, 8, "❄️"),
+            "Scroll of Thunder": (7, 12, "⚡"),
+        }
+        if scroll not in scroll_damage:
             slow_print("The scroll fizzles… nothing happens.")
-            return None
+            return "used"
+        low, high, icon = scroll_damage[scroll]
+        damage = random.randint(low, high)
+        slow_print(f"The {scroll} erupts! {icon} It deals {damage} damage!")
+        return damage
 
-    else:
-        slow_print("Invalid choice.")
-        return None
-# --- Mage Battle System ---
-def mage_battle(monster):
-    slow_print(f"\nA {monster['name']} appears!")
+    slow_print("Invalid choice.")
+    return None
 
-    # Local monster HP only
-    monster_hp = monster["hp"]
 
+# --- Combat ---
+def award_victory(enemy):
+    reward = enemy["reward"]
+    slow_print(f"\nYou defeated the {enemy['name']}!")
+    mage.gain_exp(reward)
+    player["gems"] += reward
+    slow_print(f"You gained {reward} EXP and {reward} gems!")
+
+
+def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
+    slow_print(f"\nA {enemy['name']} appears!")
+    enemy_hp = enemy["hp"]
     reflect_active = False
     dodge_active = False
 
-    while monster_hp > 0 and mage.hp > 0:
-
-        # --- Status Display ---
-        slow_print(f"\nYour HP: {mage.hp}/{mage.max_hp}   Mana: {mage.mana}/{mage.max_mana}")
-        slow_print(f"{monster['name']} HP: {monster_hp}")
-
-        # --- Player Options ---
+    while enemy_hp > 0 and mage.hp > 0:
+        slow_print(
+            f"\nYour HP: {mage.hp}/{mage.max_hp}  "
+            f"Mana: {mage.mana}/{mage.max_mana}"
+        )
+        slow_print(f"{enemy['name']} HP: {enemy_hp}")
         slow_print("\nChoose your action:")
         slow_print("1. Cast Spell")
         slow_print("2. Attack")
         slow_print("3. Use Item")
-        slow_print("4. Run")
+        if can_flee:
+            slow_print("4. Run")
 
         action = ask("What will you do")
+        turn_used = True
 
-        # --- Cast Spell ---
         if action == "1":
-            slow_print("\nYour spells:")
-            for i, s in enumerate(mage.spells, 1):
-                slow_print(f"{i}. {s}")
-
-            s_choice = ask("Choose a spell number")
-
-            if not s_choice.isdigit():
+            for index, spell in enumerate(mage.spells, 1):
+                slow_print(f"{index}. {spell}")
+            spell_choice = ask("Choose a spell number")
+            if not spell_choice.isdigit():
                 slow_print("Invalid spell.")
                 continue
-
-            s_choice = int(s_choice)
-            if s_choice < 1 or s_choice > len(mage.spells):
+            spell_choice = int(spell_choice)
+            if not 1 <= spell_choice <= len(mage.spells):
                 slow_print("Invalid spell.")
                 continue
-
-            spell = mage.spells[s_choice - 1]
-            result = cast_spell(spell)
-
-            if result == "reflect":
+            result = cast_spell(mage.spells[spell_choice - 1])
+            if result is None:
+                turn_used = False
+            elif result == "reflect":
                 reflect_active = True
             elif result == "dodge":
                 dodge_active = True
             else:
-                monster_hp -= result
+                enemy_hp -= result
 
-        # --- Attack ---
         elif action == "2":
-            dmg = random.randint(2, 4)
-            slow_print(f"You strike the {monster['name']} for {dmg} damage!")
-            monster_hp -= dmg
+            low, high = player_attack_range
+            damage = random.randint(low, high)
+            slow_print(f"You strike for {damage} damage!")
+            enemy_hp -= damage
 
-        # --- Use Item ---
         elif action == "3":
-            item_result = use_item()
+            result = use_item()
+            if result is None:
+                turn_used = False
+            elif isinstance(result, int):
+                enemy_hp -= result
 
-            # Scrolls return "used", potions return "used", but scroll damage is applied inside use_item
-            # To support scroll damage cleanly, modify use_item to return damage instead of modifying target
-            if isinstance(item_result, int):
-                monster_hp -= item_result
-
-        # --- Run ---
-        elif action == "4":
+        elif action == "4" and can_flee:
             slow_print("You flee from battle!")
-            return False
+            return "fled"
 
         else:
             slow_print("Invalid action.")
             continue
 
-        # --- Monster defeated BEFORE it attacks ---
-        if monster_hp <= 0:
-            slow_print(f"\nYou defeated the {monster['name']}!")
-            mage.exp += monster["reward"]
-            player["gems"] += monster["reward"]
-            slow_print(f"You gained {monster['reward']} EXP and {monster['reward']} gems!")
+        if not turn_used:
+            continue
 
-            # Level-up check
-            if mage.exp >= mage.level * 10:
-                mage.exp = 0
-                mage.level_up()
+        if enemy_hp <= 0:
+            award_victory(enemy)
+            return "victory"
 
-            return True
-
-        # --- Monster Turn ---
-        slow_print(f"\nThe {monster['name']} attacks!")
-
+        slow_print(f"\nThe {enemy['name']} attacks!")
         if dodge_active:
             slow_print("You dodge the attack!")
             dodge_active = False
-            continue
-
-        if reflect_active:
+        elif reflect_active:
             slow_print("Your barrier reflects the attack!")
-            monster_hp -= monster["atk"]
+            enemy_hp -= enemy["atk"]
             reflect_active = False
+            if enemy_hp <= 0:
+                award_victory(enemy)
+                return "victory"
+        else:
+            mage.hp -= enemy["atk"]
+            slow_print(f"You take {enemy['atk']} damage!")
+            if mage.hp <= 0:
+                slow_print("You have fallen in battle…")
+                return "defeat"
 
-            # Check if reflect kills the monster
-            if monster_hp <= 0:
-                slow_print(f"\nYou defeated the {monster['name']}!")
-                mage.exp += monster["reward"]
-                player["gems"] += monster["reward"]
-                slow_print(f"You gained {monster['reward']} EXP and {monster['reward']} gems!")
+        mage.recover_mana(1)
 
-                if mage.exp >= mage.level * 10:
-                    mage.exp = 0
-                    mage.level_up()
+    return "defeat" if mage.hp <= 0 else "victory"
 
-                return True
 
-            continue
-
-        # Normal monster attack
-        dmg = monster["atk"]
-        mage.hp -= dmg
-        slow_print(f"You take {dmg} damage!")
-
-        # --- Check if YOU died ---
-        if mage.hp <= 0:
-            slow_print("You have fallen in battle…")
-            return False# --- Random Encounters ---
 def random_encounter():
     if random.random() < 0.5:
-        monster = random.choice(monsters)
-        mage_battle(monster)
-    else:
-        slow_print("The hallway is quiet… for now.")
+        return battle(random.choice(MONSTERS))
+    slow_print("The hallway is quiet… for now.")
+    return "safe"
 
-# --- Shop System ---
-# --- Inventory Helpers ---
-def add_potion():
-    player["inventory"]["potions"] += 1
-    slow_print("You bought a Potion!")
 
-def add_scroll(name):
-    player["inventory"]["scrolls"].append(name)
-    slow_print(f"You bought a {name}!")
-
-# --- Shop Helper ---
-def buy_item(cost, action):
-    if player["gems"] >= cost:
-        player["gems"] -= cost
-        action()
-    else:
-        slow_print("Not enough gems.")
-
-# --- Shop System ---
+# --- Shop and Lessons ---
 def shop():
-    slow_print("\n🏪 Welcome to the Gem Shop!")
-    slow_print(f"You have {player['gems']} gems.")
-
+    prices = {
+        "1": (5, lambda: add_potion()),
+        "2": (8, lambda: add_scroll("Scroll of Flames")),
+        "3": (8, lambda: add_scroll("Scroll of Frost")),
+        "4": (10, lambda: add_scroll("Scroll of Thunder")),
+    }
     while True:
-        slow_print("\nWhat would you like to buy?")
+        slow_print(f"\n🏪 Academy Shop — Gems: {player['gems']}")
         slow_print("1. Potion (5 gems)")
         slow_print("2. Scroll of Flames (8 gems)")
         slow_print("3. Scroll of Frost (8 gems)")
         slow_print("4. Scroll of Thunder (10 gems)")
-        slow_print("5. Leave Shop")
+        slow_print("5. Upgrade a spell (12 gems)")
+        slow_print("6. Leave shop")
+        choice = ask("What would you like to buy")
 
+        if choice in prices:
+            cost, purchase = prices[choice]
+            if player["gems"] < cost:
+                slow_print("Not enough gems!")
+            else:
+                player["gems"] -= cost
+                purchase()
+        elif choice == "5":
+            if player["gems"] < 12:
+                slow_print("Not enough gems!")
+                continue
+            upgradeable = [spell for spell in mage.spells if spell in spell_upgrades]
+            if not upgradeable:
+                slow_print("You have no upgradeable spells yet.")
+                continue
+            for index, spell in enumerate(upgradeable, 1):
+                slow_print(f"{index}. {spell}")
+            selected = ask("Choose a spell number")
+            if not selected.isdigit() or not 1 <= int(selected) <= len(upgradeable):
+                slow_print("Invalid spell.")
+                continue
+            spell = upgradeable[int(selected) - 1]
+            spell_upgrades[spell]["low"] += 1
+            spell_upgrades[spell]["high"] += 1
+            player["gems"] -= 12
+            slow_print(f"✨ {spell} has been upgraded!")
+        elif choice == "6":
+            return
+        else:
+            slow_print("Invalid choice.")
+
+
+def lessons():
+    lessons_for_sale = {
+        "1": ("Fireball", 5),
+        "2": ("Ice Shard", 5),
+        "3": ("Reflect", 0),
+        "4": ("Dodge", 0),
+    }
+    while True:
+        slow_print("\n📘 Spell Classroom")
+        slow_print("1. Learn Fireball (5 gems)")
+        slow_print("2. Learn Ice Shard (5 gems)")
+        slow_print("3. Learn Reflect (free)")
+        slow_print("4. Learn Dodge (free)")
+        slow_print("5. Leave classroom")
+        choice = ask("Choose a lesson")
+        if choice == "5":
+            return
+        if choice not in lessons_for_sale:
+            slow_print("Invalid choice.")
+            continue
+        spell, cost = lessons_for_sale[choice]
+        if spell in mage.spells:
+            slow_print(f"You already know {spell}.")
+        elif player["gems"] < cost:
+            slow_print("Not enough gems!")
+        else:
+            player["gems"] -= cost
+            mage.spells.append(spell)
+            slow_print(f"✨ You learned {spell}!")
+
+
+def door_event():
+    while True:
+        slow_print("\n🚪 A mysterious door stands before you.")
+        slow_print("1. Open it")
+        slow_print("2. Walk away")
+        choice = ask("What do you do")
+        if choice == "1":
+            slow_print("You slowly open the door...")
+            time.sleep(1)
+            if random.random() < 0.5:
+                reward = random.randint(5, 12)
+                player["gems"] += reward
+                slow_print(f"✨ You found {reward} gems!")
+                return "safe"
+            return battle(random.choice(MONSTERS))
+        if choice == "2":
+            slow_print("You leave the door alone.")
+            return "safe"
+        slow_print("Invalid choice.")
+
+
+# --- Game Flow ---
+def reset_game():
+    mage.reset()
+    player["gems"] = 0
+    player["inventory"]["potions"] = 0
+    player["inventory"]["scrolls"].clear()
+    for upgrade in spell_upgrades.values():
+        upgrade["low"] = 0
+        upgrade["high"] = 0
+
+
+def ask_to_restart():
+    while True:
+        choice = ask("Would you like to restart? (yes/no)").lower()
+        if choice in ("yes", "y"):
+            reset_game()
+            return True
+        if choice in ("no", "n"):
+            closing_credits()
+            return False
+        slow_print("Please answer yes or no.")
+
+
+def boss_battle():
+    boss = {"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 20}
+    slow_print("\n💀 The Shadow Lord emerges from the darkness!")
+    result = battle(boss, can_flee=False, player_attack_range=(3, 6))
+    if result == "victory":
+        slow_print("\n🏆 You have conquered the Academy Trial!")
+    return result
+
+
+def main_hall():
+    while True:
+        slow_print("\n🏛️ You enter the Academy Main Hall.")
+        slow_print("1. Explore Hallway")
+        slow_print("2. Visit Shop")
+        slow_print("3. Attend Lessons")
+        slow_print("4. Open Door")
+        slow_print("5. Face the Boss")
+        slow_print("6. Rest (restore HP and Mana)")
+        slow_print("7. Quit Game")
         choice = ask("Choose an option")
 
         if choice == "1":
-            buy_item(5, add_potion)
-
-        elif choice == "2":
-            buy_item(8, lambda: add_scroll("Scroll of Flames"))
-
-        elif choice == "3":
-            buy_item(8, lambda: add_scroll("Scroll of Frost"))
-
-        elif choice == "4":
-            buy_item(10, lambda: add_scroll("Scroll of Thunder"))
-
-        elif choice == "5":
-            slow_print("You leave the shop.")
-            return
-
-        else:
-            slow_print("Invalid choice.")
-
-# --- Lessons (Spells Unlocking) ---
-def lesson_fireball():
-    slow_print("\n📘 Lesson: Fireball")
-    slow_print("You study destructive magic and learn Fireball!")
-    if "Fireball" not in mage.spells:
-        mage.spells.append("Fireball")
-
-def lesson_ice():
-    slow_print("\n📘 Lesson: Ice Shard")
-    slow_print("You learn to channel cold energy!")
-    if "Ice Shard" not in mage.spells:
-        mage.spells.append("Ice Shard")
-
-def lesson_reflect():
-    slow_print("\n📘 Lesson: Reflect")
-    slow_print("You learn to conjure a reflective barrier!")
-    if "Reflect" not in mage.spells:
-        mage.spells.append("Reflect")
-
-def lesson_dodge():
-    slow_print("\n📘 Lesson: Dodge")
-    slow_print("You learn to anticipate enemy attacks!")
-    if "Dodge" not in mage.spells:
-        mage.spells.append("Dodge")
-
-
-# --- Door System ---
-def door_room():
-    slow_print("\n🚪 You enter a room with three glowing doors.")
-    slow_print("1. Red Door (Fireball Lesson)")
-    slow_print("2. Blue Door (Ice Shard Lesson)")
-    slow_print("3. Green Door (Reflect Lesson)")
-    slow_print("4. Yellow Door (Dodge Lesson)")
-    slow_print("5. Leave")
-
-    choice = ask("Choose a door")
-
-    if choice == "1":
-        lesson_fireball()
-    elif choice == "2":
-        lesson_ice()
-    elif choice == "3":
-        lesson_reflect()
-    elif choice == "4":
-        lesson_dodge()
-    else:
-        slow_print("You step away from the doors.")
-
-
-# --- Boss Battle ---
-boss = {
-    "name": "Shadow Lord",
-    "hp": 40,
-    "atk": 7,
-    "reward": 20
-}
-
-def boss_battle():
-    slow_print("\n🔥 The Shadow Lord emerges from the darkness!")
-
-    # Create a fresh local HP pool for the boss
-    boss_local = {
-        "name": boss["name"],
-        "hp": boss["hp"],
-        "atk": boss["atk"],
-        "reward": boss["reward"]
-    }
-
-    result = mage_battle(boss_local)
-
-    if result:
-        slow_print("\n✨ You have defeated the Shadow Lord!")
-        slow_print("The academy is saved!")
-        return True
-
-    slow_print("\nThe Shadow Lord remains undefeated…")
-    return False
-# --- Title Screen ---
-def title_screen():
-    slow_print("\n==============================")
-    slow_print("     🧙 LOOP MAGE ACADEMY     ")
-    slow_print("==============================")
-    slow_print("A text‑based magic adventure!")
-    slow_print("==============================\n")
-
-    player["name"] = ask("What is your name, apprentice")
-    slow_print(f"\nWelcome, {player['name']}!")
-    slow_print("Your journey begins now…")
-
-
-# --- Main Academy Loop ---
-def academy_hub():
-    while True:
-        slow_print("\n🏰 You stand in the central hall of the Academy.")
-        slow_print("What would you like to do?")
-        slow_print("1. Explore the Hallways")
-        slow_print("2. Visit the Shop")
-        slow_print("3. Enter the Lesson Doors")
-        slow_print("4. Challenge the Shadow Lord")
-        slow_print("5. Rest")
-        slow_print("6. Quit Game")
-
-        choice = ask("Choose an action")
-
-        if choice == "1":
-            random_encounter()
-
+            result = random_encounter()
         elif choice == "2":
             shop()
-
+            continue
         elif choice == "3":
-            door_room()
-
+            lessons()
+            continue
         elif choice == "4":
-            if boss_battle():
-                slow_print("\n🎉 Congratulations! You completed the game!")
-                return
-
+            result = door_event()
         elif choice == "5":
-            mage.hp = mage.max_hp
-            slow_print("You rest and recover your strength.")
-
+            result = boss_battle()
+            if result == "victory":
+                slow_print("\n🎉 Congratulations! You completed the game!")
+                closing_credits()
+                return
         elif choice == "6":
-            slow_print("Farewell, apprentice.")
+            mage.hp = mage.max_hp
+            mage.mana = mage.max_mana
+            slow_print("You rest and recover your strength.")
+            continue
+        elif choice == "7":
+            closing_credits()
             return
-
         else:
             slow_print("Invalid choice.")
+            continue
+
+        if result == "defeat":
+            if ask_to_restart():
+                continue
+            return
+        # Fleeing ends only that encounter; it is not treated as a loss.
 
 
-# --- Start Game ---
 def start_game():
-    title_screen()
-    academy_hub()
+    while True:
+        reset_game()
+        slow_print("✨ Welcome to LoopMage Academy!")
+        slow_print("A magical trial awaits you...")
+        player["name"] = ask("What is your name, apprentice")
+        slow_print(f"\nWelcome, {player['name']}!")
+        main_hall()
+        # main_hall only returns after a win, quit, or choosing not to restart.
+        return
 
 
-# Run the game
-start_game()
+if __name__ == "__main__":
+    start_game()

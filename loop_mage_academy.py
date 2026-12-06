@@ -95,6 +95,7 @@ mage = LoopMage()
 
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2),
+    "Advanced Spark": (4, 6, "⚡", 3),
     "Fireball": (4, 7, "🔥", 4),
     "Ice Shard": (3, 6, "❄️", 3),
     "Reflect": (0, 0, "", 5),
@@ -367,14 +368,17 @@ def lessons():
     lessons_for_sale = [
         ("Fireball", 5),
         ("Ice Shard", 5),
+        ("Advanced Spark", 5),
         ("Reflect", 0),
         ("Dodge", 0),
     ]
+    one_time_lessons = {"Reflect", "Dodge"}
+
     while True:
         available_lessons = [
             (spell, cost)
             for spell, cost in lessons_for_sale
-            if spell not in mage.spells
+            if spell not in one_time_lessons or spell not in mage.spells
         ]
 
         slow_print("\n📘 Spell Classroom")
@@ -395,7 +399,9 @@ def lessons():
             continue
 
         spell, cost = lesson_choices[choice]
-        if player["gems"] < cost:
+        if spell in mage.spells:
+            slow_print(f"You already know {spell}.")
+        elif player["gems"] < cost:
             slow_print("Not enough gems!")
         else:
             player["gems"] -= cost

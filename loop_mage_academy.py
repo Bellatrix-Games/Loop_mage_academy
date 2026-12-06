@@ -372,13 +372,14 @@ def lessons():
         ("Reflect", 0),
         ("Dodge", 0),
     ]
-    one_time_lessons = {"Reflect", "Dodge"}
+    one_time_lessons = {"Advanced Spark", "Reflect", "Dodge"}
 
     while True:
         available_lessons = [
             (spell, cost)
             for spell, cost in lessons_for_sale
-            if spell not in one_time_lessons or spell not in mage.spells
+            if (spell not in one_time_lessons or spell not in mage.spells)
+            and (spell != "Advanced Spark" or "Spark" in mage.spells)
         ]
 
         slow_print("\n📘 Spell Classroom")
@@ -405,7 +406,10 @@ def lessons():
             slow_print("Not enough gems!")
         else:
             player["gems"] -= cost
-            mage.spells.append(spell)
+            if spell == "Advanced Spark":
+                mage.spells[mage.spells.index("Spark")] = spell
+            else:
+                mage.spells.append(spell)
             slow_print(f"✨ You learned {spell}!")
 
 

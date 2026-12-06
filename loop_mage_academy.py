@@ -364,29 +364,38 @@ def shop():
 
 
 def lessons():
-    lessons_for_sale = {
-        "1": ("Fireball", 5),
-        "2": ("Ice Shard", 5),
-        "3": ("Reflect", 0),
-        "4": ("Dodge", 0),
-    }
+    lessons_for_sale = [
+        ("Fireball", 5),
+        ("Ice Shard", 5),
+        ("Reflect", 0),
+        ("Dodge", 0),
+    ]
     while True:
+        available_lessons = [
+            (spell, cost)
+            for spell, cost in lessons_for_sale
+            if spell not in mage.spells
+        ]
+
         slow_print("\n📘 Spell Classroom")
-        slow_print("1. Learn Fireball (5 gems)")
-        slow_print("2. Learn Ice Shard (5 gems)")
-        slow_print("3. Learn Reflect (free)")
-        slow_print("4. Learn Dodge (free)")
-        slow_print("5. Leave classroom")
+        lesson_choices = {}
+        for index, (spell, cost) in enumerate(available_lessons, 1):
+            lesson_choices[str(index)] = (spell, cost)
+            price = "free" if cost == 0 else f"{cost} gems"
+            slow_print(f"{index}. Learn {spell} ({price})")
+
+        leave_choice = str(len(available_lessons) + 1)
+        slow_print(f"{leave_choice}. Leave classroom")
         choice = ask("Choose a lesson")
-        if choice == "5":
+
+        if choice == leave_choice:
             return
-        if choice not in lessons_for_sale:
+        if choice not in lesson_choices:
             slow_print("Invalid choice.")
             continue
-        spell, cost = lessons_for_sale[choice]
-        if spell in mage.spells:
-            slow_print(f"You already know {spell}.")
-        elif player["gems"] < cost:
+
+        spell, cost = lesson_choices[choice]
+        if player["gems"] < cost:
             slow_print("Not enough gems!")
         else:
             player["gems"] -= cost

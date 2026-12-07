@@ -44,9 +44,9 @@ def hit_flash(amount, target="enemy"):
 
 
 def spell_cast_effect(spell):
-    frames = (["  .  🔥", " . 🔥 .", "🔥 🔥 🔥"] if spell.startswith("Fireball") else
+    frames = (["  .  🔥", " . 🔥 .", "🔥 🔥 🔥"] if spell.startswith("Fireball") or spell == "Searing Rune" else
               ["  ❄", " ❄ ❄", "❄ ❄ ❄"] if spell.startswith("Ice Shard") else
-              ["⚡", "⚡ ⚡", "⚡ ⚡ ⚡"] if spell.startswith("Spark") else [])
+              ["⚡", "⚡ ⚡", "⚡ ⚡ ⚡"] if spell.startswith("Spark") or spell == "Mana Leech" else [])
     for frame in frames:
         print(frame, end="", flush=True)
         time.sleep(0.08)
@@ -67,7 +67,6 @@ def closing_credits():
     slow_print("\nGoodbye, apprentice!", 0.04)
 
 
-# Campaign order: the Celestial Devourer is the definitive, strongest final boss.
 BOSS_NAMES = [
     "Shadow Lord", "The Ashen Knight", "Frostfang the Eternal",
     "The Crystal Tyrant", "Dread Alchemist", "The Stormbound King",
@@ -152,6 +151,7 @@ MONSTERS = [
 ]
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2), "Advanced Spark": (4, 6, "⚡", 3),
+    "Searing Rune": (3, 5, "🔥", 3), "Mana Leech": (2, 4, "⚡", 4),
     "Fireball": (4, 7, "🔥", 4), "Fireball II": (7, 11, "🔥", 5),
     "Fireball III": (11, 16, "🔥", 6), "Ice Shard": (3, 6, "❄️", 3),
     "Ice Shard II": (6, 10, "❄️", 4), "Ice Shard III": (10, 15, "❄️", 5),
@@ -180,6 +180,8 @@ def describe_spell(spell):
         "Dodge": f"Dodge the next enemy attack — costs {cost} mana",
         "Minor Mend": f"Restore 10% of maximum HP — costs {cost} mana",
         "Greater Restore": f"Restore HP to full — costs {cost} mana",
+        "Searing Rune": f"Deal {low}-{high} damage and apply 2 turns of 1-point burn — costs {cost} mana",
+        "Mana Leech": f"Deal {low}-{high} damage and restore 1 mana — costs {cost} mana",
     }
     if spell in special:
         return special[spell]
@@ -218,6 +220,7 @@ def cast_spell(spell):
             slow_print(f"You cast Minor Mend! {icon} It restores {healed} HP.")
         animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         return "healed"
+
     old_mana = mage.mana
     mage.mana -= cost
     animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
@@ -227,6 +230,7 @@ def cast_spell(spell):
     if spell == "Dodge":
         slow_print("You prepare to dodge the next attack…")
         return "dodge"
+
     upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
     low += upgrade["low"]
     high += upgrade["high"]
@@ -234,10 +238,21 @@ def cast_spell(spell):
     if family:
         low += spell_training[family]
         high += spell_training[family]
+
     damage = random.randint(low, high)
-    effect = "burn" if spell.startswith("Fireball") else "freeze" if spell.startswith("Ice Shard") else None
+    if spell == "Mana Leech":
+        effect = "mana_leech"
+    elif spell == "Searing Rune":
+        effect = "searing_rune"
+    else:
+        effect = "burn" if spell.startswith("Fireball") else "freeze" if spell.startswith("Ice Shard") else None
     spell_cast_effect(spell)
     slow_print(f"You cast {spell}! {icon} It deals {damage} damage.")
+    if spell == "Mana Leech":
+        old_mana = mage.mana
+        mage.mana = min(mage.max_mana, mage.mana + 1)
+        if mage.mana > old_mana:
+            animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
     return ("damage", damage, effect)
 
 
@@ -337,7 +352,7 @@ def boss_attack(enemy):
     hit_flash(damage, "player")
 
 
-def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
+def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
     slow_print(f"\nA {enemy['name']} appears!")
     enemy_hp = enemy["hp"]
     enemy_burn_turns = enemy_frozen_turns = 0
@@ -413,6 +428,9 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
         if effect == "burn" and enemy_hp > 0:
             enemy_burn_turns = max(enemy_burn_turns, 3)
             slow_print("🔥 The enemy is burning for 3 turns!")
+        elif effect == "searing_rune" and enemy_hp > 0:
+            enemy_burn_turns = max(enemy_burn_turns, 2)
+            slow_print("🔥 Searing Rune ignites the enemy for 2 turns!")
         elif effect == "freeze" and enemy_hp > 0:
             enemy_frozen_turns = max(enemy_frozen_turns, 1)
             slow_print("❄️ The enemy's next attack will be weakened.")
@@ -420,10 +438,10 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             award_victory(enemy)
             return "victory"
         if enemy_burn_turns:
-            enemy_hp -= 2
+            enemy_hp -= 1 if effect == "searing_rune" else 2
             enemy_burn_turns -= 1
-            slow_print(f"🔥 Burning deals 2 damage. {enemy['name']} HP: {max(0, enemy_hp)}")
-            hit_flash(2)
+            slow_print(f"🔥 Burning deals 1 damage. {enemy['name']} HP: {max(0, enemy_hp)}" if effect == "searing_rune" else f"🔥 Burning deals 2 damage. {enemy['name']} HP: {max(0, enemy_hp)}")
+            hit_flash(1 if effect == "searing_rune" else 2)
             if enemy_hp <= 0:
                 award_victory(enemy)
                 return "victory"
@@ -522,7 +540,7 @@ def shop():
 
 
 def lessons():
-    sale = [("Fireball", 8), ("Fireball II", 14), ("Fireball III", 22), ("Ice Shard", 8), ("Ice Shard II", 14), ("Ice Shard III", 22), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
+    sale = [("Fireball", 8), ("Fireball II", 14), ("Fireball III", 22), ("Ice Shard", 8), ("Ice Shard II", 14), ("Ice Shard III", 22), ("Searing Rune", 6), ("Mana Leech", 6), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
     prerequisites = {"Fireball II": "Fireball", "Fireball III": "Fireball II", "Ice Shard II": "Ice Shard", "Ice Shard III": "Ice Shard II"}
     while True:
         available = []
@@ -596,7 +614,7 @@ def boss_battle():
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")
     if boss["number"] == 1:
         slow_print("Tip: Rest before the fight if you are not at full HP and mana. You can also prepare Reflect or use a potion.")
-    result = battle(boss, can_flee=False, player_attack_range=(3, 6))
+    result = battle(boss, can_flee=False, player_attack_range=(1, 2))
     if result != "victory":
         return result
     bosses_defeated += 1

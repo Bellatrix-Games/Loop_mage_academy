@@ -46,47 +46,38 @@ Enemies attack after every completed turn. You recover one mana after an enemy a
 
 | Monster | HP | Attack | Reward |
 |---|---:|---:|---:|
-| Goblin | 6 | 2 | 4 |
-| Skeleton | 8 | 3 | 6 |
-| Wolf | 10 | 4 | 8 |
-| Orc | 14 | 5 | 12 |
-| Dark Mage | 16 | 6 | 16 |
-
-Defeating monsters grants experience and gems.
+| Goblin | 6 | 2 | 4 EXP + 4 gems |
+| Skeleton | 8 | 3 | 6 EXP + 6 gems |
+| Wolf | 10 | 4 | 8 EXP + 8 gems |
+| Orc | 14 | 5 | 12 EXP + 12 gems |
+| Dark Mage | 16 | 6 | 16 EXP + 16 gems |
 
 ## Bosses
 
-The campaign includes 10 increasingly difficult bosses, beginning with the Shadow Lord and ending with the Celestial Devourer. Bosses have a second phase at half HP and one of several special abilities: burning attacks, heavy strikes, freezing attacks, or mana draining curses.
-
-Bosses scale from boss to boss: each campaign boss gains 10 HP and 1 attack compared with the previous boss. Every third boss victory grants +5 maximum HP, +2 maximum mana, a potion, and full recovery.
+The campaign has 10 bosses. Rewards are awarded as both EXP and gems. Every boss has a second phase when reduced to half HP or less; entering phase two permanently increases its attack by 2 for the rest of that fight.
 
 ### Campaign Bosses
 
-| No. | Boss | HP | Attack | Reward | Special Ability |
-|---:|---|---:|---:|---:|---|
-| 1 | Shadow Lord | 40 | 7 | 30 | Burning cinder blast |
-| 2 | The Ashen Knight | 50 | 8 | 38 | Crushing strike |
-| 3 | Frostfang the Eternal | 60 | 9 | 46 | Frost attack that weakens your next action |
-| 4 | The Crystal Tyrant | 70 | 10 | 54 | Mana-draining curse |
-| 5 | Dread Alchemist | 80 | 11 | 62 | Burning cinder blast |
-| 6 | The Stormbound King | 90 | 12 | 70 | Crushing strike |
-| 7 | Abyssal Warden | 100 | 13 | 78 | Mana-draining curse |
-| 8 | The Lich Sovereign | 110 | 14 | 86 | Frost attack that weakens your next action |
-| 9 | The Academy's First Mage | 120 | 15 | 94 | Burning cinder blast |
-| 10 | The Celestial Devourer | 130 | 16 | 102 | Mana-draining curse |
+| No. | Boss | HP | Attack | Reward (EXP + gems) | Special Ability | Phase Behavior |
+|---:|---|---:|---:|---:|---|---|
+| 1 | Shadow Lord | 40 | 7 | 30 + 30 | Cinder blast: damages and burns you | At half HP, attack +2 |
+| 2 | The Ashen Knight | 50 | 8 | 38 + 38 | Crushing strike: deals extra damage | At half HP, attack +2 |
+| 3 | Frostfang the Eternal | 60 | 9 | 46 + 46 | Frost attack: damages you and weakens your next action | At half HP, attack +2 |
+| 4 | The Crystal Tyrant | 70 | 10 | 54 + 54 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
+| 5 | Dread Alchemist | 80 | 11 | 62 + 62 | Cinder blast: damages and burns you | At half HP, attack +2 |
+| 6 | The Stormbound King | 90 | 12 | 70 + 70 | Crushing strike: deals extra damage | At half HP, attack +2 |
+| 7 | Abyssal Warden | 100 | 13 | 78 + 78 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
+| 8 | The Lich Sovereign | 110 | 14 | 86 + 86 | Frost attack: damages you and weakens your next action | At half HP, attack +2 |
+| 9 | The Academy's First Mage | 120 | 15 | 94 + 94 | Cinder blast: damages and burns you | At half HP, attack +2 |
+| 10 | The Celestial Devourer | 130 | 16 | 102 + 102 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
 
-### Boss Mechanics
+Boss special abilities have a 35% chance to trigger on an attack. Reflect can block and reflect one incoming boss attack; a reflected attack does not trigger the boss's special ability.
 
-- Each boss enters a stronger second phase when it reaches half HP. Second phases increase the boss's attack by 2.
-- Burning attacks apply burn damage for multiple turns.
-- Heavy strikes deal extra damage in place of a normal attack.
-- Freezing attacks weaken the mage's next action.
-- Mana-draining curses damage the mage and remove mana.
-- Reflect blocks and reflects one normal or special boss attack while remaining active. It does not trigger the boss special ability after a successful reflection.
+Every third boss victory before the final boss grants +5 maximum HP, +2 maximum mana, one potion, and full recovery.
 
 ### Endless Ascendants
 
-Defeating the Celestial Devourer completes the campaign. The player may then enter Endless Ascendant Mode, where infinitely scaling bosses with names such as `Shadow Lord Ascendant 1`, `Shadow Lord Ascendant 2`, and onward replace the campaign boss list. Ascendant bosses continue gaining 10 HP and 1 attack per boss and retain rotating special abilities.
+Defeating the Celestial Devourer completes the campaign. The player may then enter Endless Ascendant Mode, where increasingly powerful Shadow Lord Ascendants continue the challenge. Ascendants follow the same scaling pattern: each next boss gains 10 HP, 1 base attack, and 8 EXP/gems in reward. Their special abilities cycle through the campaign abilities, and they use the same second-phase behavior.
 
 ## Spells
 
@@ -104,7 +95,7 @@ You begin by knowing **Spark**. Additional spells can be learned in the Spell Cl
 
 Fireball and Ice Shard can be retrained repeatedly in the Spell Classroom. Training increases the damage of every tier in that spell family.
 
-Damage spells consume mana, and exact damage is randomized within the spell's range. Shop upgrades increase a spell's minimum and maximum damage.
+Damage spells consume mana, and exact damage is randomized within a spell's range. Shop upgrades increase a spell's minimum and maximum damage.
 
 ## Items
 
@@ -128,7 +119,7 @@ Defeat the **Celestial Devourer**, the 10th boss, to complete the Academy Trial.
 - Added 10 named campaign bosses plus endlessly scaling Ascendant bosses.
 - Added boss second phases and burn, freeze, heavy strike, and mana-drain abilities.
 - Balanced Reflect so a prepared barrier reflects one attack without triggering boss special abilities.
-- Smoothed boss scaling to +10 HP and +1 attack per campaign boss.
+- Smoothed boss scaling to +10 HP and +1 attack per boss.
 - Added repeatable Fireball and Ice Shard family training.
 - Added status-effect resets on game restart and full-HP healing guards.
 - Changed Greater Restore to restore HP directly to full and leave no lingering heal effect.

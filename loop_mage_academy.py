@@ -39,6 +39,20 @@ def closing_credits():
     slow_print("\nGoodbye, apprentice!", delay=0.04)
 
 
+def show_status():
+    """Display the player's progress, resources, and inventory."""
+    slow_print("\n📊 Apprentice Status")
+    slow_print(f"Name: {player['name'] or 'Unnamed Apprentice'}")
+    slow_print(f"Level: {mage.level}")
+    slow_print(f"EXP: {mage.exp}/{mage.exp_to_next_level}")
+    slow_print(f"HP: {mage.hp}/{mage.max_hp}")
+    slow_print(f"Mana: {mage.mana}/{mage.max_mana}")
+    slow_print(f"Gems: {player['gems']}")
+    slow_print(f"Potions: {player['inventory']['potions']}")
+    slow_print(f"Scrolls: {len(player['inventory']['scrolls'])}")
+    slow_print("Spells: " + ", ".join(mage.spells))
+
+
 # --- Monsters ---
 MONSTERS = [
     {"name": "Goblin", "hp": 6, "atk": 2, "reward": 4},
@@ -119,6 +133,28 @@ spell_upgrades = {
 }
 
 
+def describe_spell(spell):
+    """Return a concise description of a spell's effect and cost."""
+    if spell not in SPELL_DATA:
+        return "Unknown spell"
+
+    low, high, _icon, cost = SPELL_DATA[spell]
+    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
+
+    if spell == "Reflect":
+        return f"Reflect the next enemy attack — costs {cost} mana"
+    if spell == "Dodge":
+        return f"Dodge the next enemy attack — costs {cost} mana"
+    if spell == "Minor Mend":
+        return f"Restore 10% of maximum HP — costs {cost} mana"
+    if spell == "Greater Restore":
+        return f"Restore 20% of maximum HP — costs {cost} mana"
+
+    low += upgrade["low"]
+    high += upgrade["high"]
+    return f"Deal {low}-{high} damage — costs {cost} mana"
+
+
 def cast_spell(spell):
     if spell not in SPELL_DATA:
         slow_print("Unknown spell.")
@@ -188,10 +224,10 @@ def use_item():
             return None
         heal = max(1, int(mage.max_hp * 0.40))
         actual_heal = min(heal, mage.max_hp - mage.hp)
-        inventory["potions"] -= 1
         if actual_heal == 0:
             slow_print("You are already at full HP!")
             return None
+        inventory["potions"] -= 1
         mage.hp += actual_heal
         slow_print(f"You drink a potion and restore {actual_heal} HP!")
         return "used"
@@ -263,12 +299,15 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
 
         if action == "1":
             for index, spell in enumerate(mage.spells, 1):
-                slow_print(f"{index}. {spell}")
+                slow_print(f"{index}. {spell} — {describe_spell(spell)}")
+            slow_print(f"{len(mage.spells) + 1}. Cancel")
             spell_choice = ask("Choose a spell number")
             if not spell_choice.isdigit():
                 slow_print("Invalid spell.")
                 continue
             spell_choice = int(spell_choice)
+            if spell_choice == len(mage.spells) + 1:
+                continue
             if not 1 <= spell_choice <= len(mage.spells):
                 slow_print("Invalid spell.")
                 continue
@@ -376,7 +415,7 @@ def shop():
                 slow_print("You have no upgradeable spells yet.")
                 continue
             for index, spell in enumerate(upgradeable, 1):
-                slow_print(f"{index}. {spell}")
+                slow_print(f"{index}. {spell} — {describe_spell(spell)}")
             selected = ask("Choose a spell number")
             if not selected.isdigit() or not 1 <= int(selected) <= len(upgradeable):
                 slow_print("Invalid spell.")
@@ -437,7 +476,7 @@ def lessons():
         for index, (spell, cost) in enumerate(available_lessons, 1):
             lesson_choices[str(index)] = (spell, cost)
             price = "free" if cost == 0 else f"{cost} gems"
-            slow_print(f"{index}. Learn {spell} ({price})")
+            slow_print(f"{index}. Learn {spell} ({price}) — {describe_spell(spell)}")
 
         leave_choice = str(len(available_lessons) + 1)
         slow_print(f"{leave_choice}. Leave classroom")
@@ -530,7 +569,8 @@ def main_hall():
         slow_print("4. Open Door")
         slow_print("5. Face the Boss")
         slow_print("6. Rest (restore HP and Mana)")
-        slow_print("7. Quit Game")
+        slow_print("7. View Status")
+        slow_print("8. Quit Game")
         choice = ask("Choose an option")
 
         if choice == "1":
@@ -555,6 +595,9 @@ def main_hall():
             slow_print("You rest and recover your strength.")
             continue
         elif choice == "7":
+            show_status()
+            continue
+        elif choice == "8":
             closing_credits()
             return
         else:

@@ -139,7 +139,7 @@ def describe_spell(spell):
     if spell == "Minor Mend":
         return f"Restore 10% of maximum HP — costs {cost} mana"
     if spell == "Greater Restore":
-        return f"Heal 5% of maximum HP for 3 turns — costs {cost} mana"
+        return f"Restore HP to full — costs {cost} mana"
     upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
     low += upgrade["low"]
     high += upgrade["high"]
@@ -169,9 +169,10 @@ def cast_spell(spell):
             mage.hp += healed
             slow_print(f"You cast {spell}! {icon} It restores {healed} HP.")
             return "healed"
-        mage.mend_turns = 3
-        slow_print("You cast Greater Restore! 💚 It will heal 5% of your maximum HP at the end of your next 3 turns.")
-        return "greater_mend"
+        healed = mage.max_hp - mage.hp
+        mage.hp = mage.max_hp
+        slow_print(f"You cast Greater Restore! {icon} It restores {healed} HP and fully heals you.")
+        return "healed"
     mage.mana -= cost
     if spell == "Reflect":
         slow_print("You prepare a reflective barrier…")
@@ -292,7 +293,6 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
     reflect_active = False
     dodge_active = False
     phase_two = False
-    mage.mend_turns = 0
     mage.burn_turns = 0
     mage.frozen_turns = 0
 
@@ -332,7 +332,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
                 reflect_active = True
             elif result == "dodge":
                 dodge_active = True
-            elif result in ("healed", "greater_mend"):
+            elif result == "healed":
                 pass
             elif isinstance(result, tuple) and result[0] == "damage":
                 damage, effect = result[1], result[2]
@@ -358,7 +358,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             slow_print("You flee from battle!")
             return "fled"
         else:
-            slow_print("Invalid action.")
+            slow_print("Invalid choice.")
             continue
         if not turn_used:
             continue
@@ -371,7 +371,6 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
         if enemy_hp <= 0:
             award_victory(enemy)
             return "victory"
-
         if enemy_burn_turns:
             enemy_hp -= 2
             enemy_burn_turns -= 1
@@ -379,7 +378,6 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             if enemy_hp <= 0:
                 award_victory(enemy)
                 return "victory"
-
         if enemy_frozen_turns:
             enemy_frozen_turns -= 1
             slow_print(f"❄️ {enemy['name']}'s attack is weakened by the ice!")
@@ -401,15 +399,9 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
         else:
             mage.hp -= enemy["atk"]
             slow_print(f"You take {enemy['atk']} damage!")
-
         if mage.hp <= 0:
             slow_print("You have fallen in battle…")
             return "defeat"
-        if mage.mend_turns > 0:
-            healed = min(max(1, int(mage.max_hp * 0.05)), mage.max_hp - mage.hp)
-            mage.hp += healed
-            mage.mend_turns -= 1
-            slow_print(f"💚 Greater Restore heals {healed} HP ({mage.mend_turns} turns remaining).")
         if mage.burn_turns > 0:
             mage.hp -= 1
             mage.burn_turns -= 1
@@ -418,12 +410,10 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
                 slow_print("You have fallen in battle…")
                 return "defeat"
         mage.recover_mana(1)
-
         if enemy.get("special") and not phase_two and enemy_hp <= enemy["hp"] // 2:
             phase_two = True
             enemy["atk"] += 2
             slow_print(f"\n⚠️ {enemy['name']} enters its second phase! Its attacks are stronger now.")
-
     return "defeat" if mage.hp <= 0 else "victory"
 
 
@@ -575,6 +565,20 @@ def boss_battle():
     return result
 
 
+def reset_game():
+    global bosses_defeated
+    mage.reset()
+    mage.burn_turns = mage.frozen_turns = 0
+    player["gems"] = 0
+    player["inventory"]["potions"] = 0
+    player["inventory"]["scrolls"].clear()
+    bosses_defeated = 0
+    for upgrade in spell_upgrades.values():
+        upgrade["low"] = upgrade["high"] = 0
+    for family in spell_training:
+        spell_training[family] = 0
+
+
 def ask_to_restart():
     while True:
         choice = ask("Would you like to restart? (yes/no)").lower()
@@ -585,20 +589,6 @@ def ask_to_restart():
             closing_credits()
             return False
         slow_print("Please answer yes or no.")
-
-
-def reset_game():
-    global bosses_defeated
-    mage.reset()
-    mage.mend_turns = mage.burn_turns = mage.frozen_turns = 0
-    player["gems"] = 0
-    player["inventory"]["potions"] = 0
-    player["inventory"]["scrolls"].clear()
-    bosses_defeated = 0
-    for upgrade in spell_upgrades.values():
-        upgrade["low"] = upgrade["high"] = 0
-    for family in spell_training:
-        spell_training[family] = 0
 
 
 def main_hall():

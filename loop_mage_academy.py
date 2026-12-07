@@ -566,11 +566,10 @@ def main_hall():
         slow_print("1. Explore Hallway")
         slow_print("2. Visit Shop")
         slow_print("3. Attend Lessons")
-        slow_print("4. Open Door")
-        slow_print("5. Face the Boss")
-        slow_print("6. Rest (restore HP and Mana)")
-        slow_print("7. View Status")
-        slow_print("8. Quit Game")
+        slow_print("4. Face the Boss")
+        slow_print("5. Rest (restore HP and Mana)")
+        slow_print("6. View Status")
+        slow_print("7. Quit Game")
         choice = ask("Choose an option")
 
         if choice == "1":
@@ -582,22 +581,20 @@ def main_hall():
             lessons()
             continue
         elif choice == "4":
-            result = door_event()
-        elif choice == "5":
             result = boss_battle()
             if result == "victory":
                 slow_print("\n🎉 Congratulations! You completed the game!")
                 closing_credits()
                 return
-        elif choice == "6":
+        elif choice == "5":
             mage.hp = mage.max_hp
             mage.mana = mage.max_mana
             slow_print("You rest and recover your strength.")
             continue
-        elif choice == "7":
+        elif choice == "6":
             show_status()
             continue
-        elif choice == "8":
+        elif choice == "7":
             closing_credits()
             return
         else:

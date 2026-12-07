@@ -93,21 +93,29 @@ class LoopMage:
 
 mage = LoopMage()
 
+# Fireball and Ice Shard advance through the same three lesson tiers.
+# Each tier has damage suited to progressively tougher monsters.
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2),
     "Advanced Spark": (4, 6, "⚡", 3),
     "Fireball": (4, 7, "🔥", 4),
+    "Fireball II": (7, 11, "🔥", 5),
+    "Fireball III": (11, 16, "🔥", 6),
     "Ice Shard": (3, 6, "❄️", 3),
+    "Ice Shard II": (6, 10, "❄️", 4),
+    "Ice Shard III": (10, 15, "❄️", 5),
     "Reflect": (0, 0, "", 5),
     "Dodge": (0, 0, "", 2),
     "Minor Mend": (0, 0, "💚", 3),
     "Greater Restore": (0, 0, "💚", 5),
 }
 
+DAMAGE_SPELLS = (
+    "Spark", "Fireball", "Fireball II", "Fireball III",
+    "Ice Shard", "Ice Shard II", "Ice Shard III",
+)
 spell_upgrades = {
-    "Spark": {"low": 0, "high": 0},
-    "Fireball": {"low": 0, "high": 0},
-    "Ice Shard": {"low": 0, "high": 0},
+    spell: {"low": 0, "high": 0} for spell in DAMAGE_SPELLS
 }
 
 
@@ -387,24 +395,42 @@ def shop():
 def lessons():
     lessons_for_sale = [
         ("Fireball", 5),
+        ("Fireball II", 10),
+        ("Fireball III", 15),
         ("Ice Shard", 5),
+        ("Ice Shard II", 10),
+        ("Ice Shard III", 15),
         ("Advanced Spark", 5),
         ("Reflect", 0),
         ("Dodge", 0),
         ("Minor Mend", 3),
         ("Greater Restore", 8),
     ]
-    one_time_lessons = {"Advanced Spark", "Reflect", "Dodge", "Minor Mend", "Greater Restore"}
+    one_time_lessons = {
+        "Fireball", "Fireball II", "Fireball III",
+        "Ice Shard", "Ice Shard II", "Ice Shard III",
+        "Advanced Spark", "Reflect", "Dodge", "Minor Mend", "Greater Restore",
+    }
+    lesson_prerequisites = {
+        "Fireball II": "Fireball",
+        "Fireball III": "Fireball II",
+        "Ice Shard II": "Ice Shard",
+        "Ice Shard III": "Ice Shard II",
+    }
 
     while True:
         available_lessons = []
         for spell, cost in lessons_for_sale:
-            if spell not in one_time_lessons or spell not in mage.spells:
-                if spell == "Advanced Spark" and "Spark" not in mage.spells:
-                    continue
-                if spell == "Greater Restore" and "Minor Mend" not in mage.spells:
-                    continue
-                available_lessons.append((spell, cost))
+            if spell in one_time_lessons and spell in mage.spells:
+                continue
+            if spell == "Advanced Spark" and "Spark" not in mage.spells:
+                continue
+            if spell == "Greater Restore" and "Minor Mend" not in mage.spells:
+                continue
+            prerequisite = lesson_prerequisites.get(spell)
+            if prerequisite and prerequisite not in mage.spells:
+                continue
+            available_lessons.append((spell, cost))
 
         slow_print("\n📘 Spell Classroom")
         lesson_choices = {}
@@ -424,19 +450,22 @@ def lessons():
             continue
 
         spell, cost = lesson_choices[choice]
-        if spell in mage.spells:
-            slow_print(f"You already know {spell}.")
-        elif player["gems"] < cost:
+        if player["gems"] < cost:
             slow_print("Not enough gems!")
+            continue
+
+        player["gems"] -= cost
+        replacement = lesson_prerequisites.get(spell)
+        if spell == "Advanced Spark":
+            replacement = "Spark"
+        elif spell == "Greater Restore":
+            replacement = "Minor Mend"
+
+        if replacement and replacement in mage.spells:
+            mage.spells[mage.spells.index(replacement)] = spell
         else:
-            player["gems"] -= cost
-            if spell == "Advanced Spark":
-                mage.spells[mage.spells.index("Spark")] = spell
-            elif spell == "Greater Restore" and "Minor Mend" in mage.spells:
-                mage.spells[mage.spells.index("Minor Mend")] = spell
-            else:
-                mage.spells.append(spell)
-            slow_print(f"✨ You learned {spell}!")
+            mage.spells.append(spell)
+        slow_print(f"✨ You learned {spell}!")
 
 
 def door_event():

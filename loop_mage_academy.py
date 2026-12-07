@@ -23,7 +23,7 @@ def slow_print(text, delay=0.02):
 
 def ask(prompt):
     slow_print(prompt)
-    return input("> ").strip()
+    return input(" > ").strip()
 
 
 def closing_credits():
@@ -100,6 +100,8 @@ SPELL_DATA = {
     "Ice Shard": (3, 6, "❄️", 3),
     "Reflect": (0, 0, "", 5),
     "Dodge": (0, 0, "", 2),
+    "Minor Mend": (0, 0, "💚", 3),
+    "Greater Restore": (0, 0, "💚", 5),
 }
 
 spell_upgrades = {
@@ -122,6 +124,19 @@ def cast_spell(spell):
     if mage.mana < cost:
         slow_print("Not enough mana!")
         return None
+
+    if spell in ("Minor Mend", "Greater Restore"):
+        if mage.hp >= mage.max_hp:
+            slow_print("You are already at full HP!")
+            return None
+
+        mage.mana -= cost
+        heal_percent = 0.10 if spell == "Minor Mend" else 0.20
+        healed = max(1, int(mage.max_hp * heal_percent))
+        actual_heal = min(healed, mage.max_hp - mage.hp)
+        mage.hp += actual_heal
+        slow_print(f"You cast {spell}! {icon} It restores {actual_heal} HP.")
+        return "healed"
 
     mage.mana -= cost
 
@@ -163,10 +178,13 @@ def use_item():
         if inventory["potions"] <= 0:
             slow_print("You have no potions!")
             return None
-        heal = random.randint(4, 7)
+        heal = max(1, int(mage.max_hp * 0.40))
         actual_heal = min(heal, mage.max_hp - mage.hp)
-        mage.hp += actual_heal
         inventory["potions"] -= 1
+        if actual_heal == 0:
+            slow_print("You are already at full HP!")
+            return None
+        mage.hp += actual_heal
         slow_print(f"You drink a potion and restore {actual_heal} HP!")
         return "used"
 
@@ -253,6 +271,8 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
                 reflect_active = True
             elif result == "dodge":
                 dodge_active = True
+            elif result == "healed":
+                enemy_hp -= 0
             else:
                 enemy_hp -= result
 
@@ -317,14 +337,14 @@ def random_encounter():
 # --- Shop and Lessons ---
 def shop():
     prices = {
-        "1": (5, lambda: add_potion()),
+        "1": (10, lambda: add_potion()),
         "2": (8, lambda: add_scroll("Scroll of Flames")),
         "3": (8, lambda: add_scroll("Scroll of Frost")),
         "4": (10, lambda: add_scroll("Scroll of Thunder")),
     }
     while True:
         slow_print(f"\n🏪 Academy Shop — Gems: {player['gems']}")
-        slow_print("1. Potion (5 gems)")
+        slow_print("1. Potion (10 gems)")
         slow_print("2. Scroll of Flames (8 gems)")
         slow_print("3. Scroll of Frost (8 gems)")
         slow_print("4. Scroll of Thunder (10 gems)")
@@ -371,16 +391,20 @@ def lessons():
         ("Advanced Spark", 5),
         ("Reflect", 0),
         ("Dodge", 0),
+        ("Minor Mend", 3),
+        ("Greater Restore", 8),
     ]
-    one_time_lessons = {"Advanced Spark", "Reflect", "Dodge"}
+    one_time_lessons = {"Advanced Spark", "Reflect", "Dodge", "Minor Mend", "Greater Restore"}
 
     while True:
-        available_lessons = [
-            (spell, cost)
-            for spell, cost in lessons_for_sale
-            if (spell not in one_time_lessons or spell not in mage.spells)
-            and (spell != "Advanced Spark" or "Spark" in mage.spells)
-        ]
+        available_lessons = []
+        for spell, cost in lessons_for_sale:
+            if spell not in one_time_lessons or spell not in mage.spells:
+                if spell == "Advanced Spark" and "Spark" not in mage.spells:
+                    continue
+                if spell == "Greater Restore" and "Minor Mend" not in mage.spells:
+                    continue
+                available_lessons.append((spell, cost))
 
         slow_print("\n📘 Spell Classroom")
         lesson_choices = {}
@@ -408,6 +432,8 @@ def lessons():
             player["gems"] -= cost
             if spell == "Advanced Spark":
                 mage.spells[mage.spells.index("Spark")] = spell
+            elif spell == "Greater Restore" and "Minor Mend" in mage.spells:
+                mage.spells[mage.spells.index("Minor Mend")] = spell
             else:
                 mage.spells.append(spell)
             slow_print(f"✨ You learned {spell}!")

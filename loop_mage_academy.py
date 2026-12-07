@@ -41,11 +41,11 @@ def closing_credits():
 
 # --- Monsters ---
 MONSTERS = [
-    {"name": "Goblin", "hp": 6, "atk": 2, "reward": 3},
-    {"name": "Skeleton", "hp": 8, "atk": 3, "reward": 4},
-    {"name": "Wolf", "hp": 10, "atk": 4, "reward": 5},
-    {"name": "Orc", "hp": 14, "atk": 5, "reward": 7},
-    {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 8},
+    {"name": "Goblin", "hp": 6, "atk": 2, "reward": 4},
+    {"name": "Skeleton", "hp": 8, "atk": 3, "reward": 6},
+    {"name": "Wolf", "hp": 10, "atk": 4, "reward": 8},
+    {"name": "Orc", "hp": 14, "atk": 5, "reward": 12},
+    {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 16},
 ]
 
 
@@ -94,7 +94,7 @@ class LoopMage:
 mage = LoopMage()
 
 # Fireball and Ice Shard advance through the same three lesson tiers.
-# Each tier has damage suited to progressively tougher monsters.
+# Higher tiers deal more damage and require more mana and gems to learn.
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2),
     "Advanced Spark": (4, 6, "⚡", 3),
@@ -394,17 +394,17 @@ def shop():
 
 def lessons():
     lessons_for_sale = [
-        ("Fireball", 5),
-        ("Fireball II", 10),
-        ("Fireball III", 15),
-        ("Ice Shard", 5),
-        ("Ice Shard II", 10),
-        ("Ice Shard III", 15),
-        ("Advanced Spark", 5),
+        ("Fireball", 8),
+        ("Fireball II", 14),
+        ("Fireball III", 22),
+        ("Ice Shard", 8),
+        ("Ice Shard II", 14),
+        ("Ice Shard III", 22),
+        ("Advanced Spark", 8),
         ("Reflect", 0),
         ("Dodge", 0),
-        ("Minor Mend", 3),
-        ("Greater Restore", 8),
+        ("Minor Mend", 5),
+        ("Greater Restore", 12),
     ]
     one_time_lessons = {
         "Fireball", "Fireball II", "Fireball III",
@@ -478,7 +478,7 @@ def door_event():
             slow_print("You slowly open the door...")
             time.sleep(1)
             if random.random() < 0.5:
-                reward = random.randint(5, 12)
+                reward = random.randint(5 + mage.level, 12 + (mage.level * 2))
                 player["gems"] += reward
                 slow_print(f"✨ You found {reward} gems!")
                 return "safe"
@@ -513,7 +513,7 @@ def ask_to_restart():
 
 
 def boss_battle():
-    boss = {"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 20}
+    boss = {"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 30}
     slow_print("\n💀 The Shadow Lord emerges from the darkness!")
     result = battle(boss, can_flee=False, player_attack_range=(3, 6))
     if result == "victory":

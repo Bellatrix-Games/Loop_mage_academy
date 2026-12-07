@@ -56,9 +56,37 @@ Defeating monsters grants experience and gems.
 
 ## Bosses
 
-The campaign includes 10 increasingly difficult bosses, beginning with the Shadow Lord and ending with the Celestial Devourer. Bosses have phases and one of several special abilities: burning attacks, heavy strikes, freezing attacks, or mana draining curses.
+The campaign includes 10 increasingly difficult bosses, beginning with the Shadow Lord and ending with the Celestial Devourer. Bosses have a second phase at half HP and one of several special abilities: burning attacks, heavy strikes, freezing attacks, or mana draining curses.
 
-Bosses scale for HP and attack. Every third boss victory grants +5 maximum HP, +2 maximum mana, a potion, and full recovery.
+Bosses scale from boss to boss: each campaign boss gains 10 HP and 1 attack compared with the previous boss. Every third boss victory grants +5 maximum HP, +2 maximum mana, a potion, and full recovery.
+
+### Campaign Bosses
+
+| No. | Boss | HP | Attack | Reward | Special Ability |
+|---:|---|---:|---:|---:|---|
+| 1 | Shadow Lord | 40 | 7 | 30 | Burning cinder blast |
+| 2 | The Ashen Knight | 50 | 8 | 38 | Crushing strike |
+| 3 | Frostfang the Eternal | 60 | 9 | 46 | Frost attack that weakens your next action |
+| 4 | The Crystal Tyrant | 70 | 10 | 54 | Mana-draining curse |
+| 5 | Dread Alchemist | 80 | 11 | 62 | Burning cinder blast |
+| 6 | The Stormbound King | 90 | 12 | 70 | Crushing strike |
+| 7 | Abyssal Warden | 100 | 13 | 78 | Mana-draining curse |
+| 8 | The Lich Sovereign | 110 | 14 | 86 | Frost attack that weakens your next action |
+| 9 | The Academy's First Mage | 120 | 15 | 94 | Burning cinder blast |
+| 10 | The Celestial Devourer | 130 | 16 | 102 | Mana-draining curse |
+
+### Boss Mechanics
+
+- Each boss enters a stronger second phase when it reaches half HP. Second phases increase the boss's attack by 2.
+- Burning attacks apply burn damage for multiple turns.
+- Heavy strikes deal extra damage in place of a normal attack.
+- Freezing attacks weaken the mage's next action.
+- Mana-draining curses damage the mage and remove mana.
+- Reflect blocks and reflects one normal or special boss attack while remaining active. It does not trigger the boss special ability after a successful reflection.
+
+### Endless Ascendants
+
+Defeating the Celestial Devourer completes the campaign. The player may then enter Endless Ascendant Mode, where infinitely scaling bosses with names such as `Shadow Lord Ascendant 1`, `Shadow Lord Ascendant 2`, and onward replace the campaign boss list. Ascendant bosses continue gaining 10 HP and 1 attack per boss and retain rotating special abilities.
 
 ## Spells
 

@@ -48,9 +48,13 @@ def show_status():
     slow_print(f"HP: {mage.hp}/{mage.max_hp}")
     slow_print(f"Mana: {mage.mana}/{mage.max_mana}")
     slow_print(f"Gems: {player['gems']}")
+    slow_print(f"Bosses defeated: {bosses_defeated}")
     slow_print(f"Potions: {player['inventory']['potions']}")
     slow_print(f"Scrolls: {len(player['inventory']['scrolls'])}")
     slow_print("Spells: " + ", ".join(mage.spells))
+    for family, level in spell_training.items():
+        if level:
+            slow_print(f"{family} training: Level {level + 1}")
 
 
 # --- Monsters ---
@@ -61,6 +65,22 @@ MONSTERS = [
     {"name": "Orc", "hp": 14, "atk": 5, "reward": 12},
     {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 16},
 ]
+
+
+# Ten named bosses, followed by endlessly scaling Shadow Lord Ascendants.
+BOSS_NAMES = [
+    "Shadow Lord",
+    "The Ashen Knight",
+    "Frostfang the Eternal",
+    "The Crystal Tyrant",
+    "Dread Alchemist",
+    "The Stormbound King",
+    "Abyssal Warden",
+    "The Lich Sovereign",
+    "The Academy's First Mage",
+    "The Celestial Devourer",
+]
+bosses_defeated = 0
 
 
 # --- Player Character ---
@@ -131,6 +151,19 @@ DAMAGE_SPELLS = (
 spell_upgrades = {
     spell: {"low": 0, "high": 0} for spell in DAMAGE_SPELLS
 }
+# Relearning/training Fireball or Ice Shard strengthens every tier in that family.
+spell_training = {"Fireball": 0, "Ice Shard": 0}
+SPELL_FAMILIES = {
+    "Fireball": ("Fireball", "Fireball II", "Fireball III"),
+    "Ice Shard": ("Ice Shard", "Ice Shard II", "Ice Shard III"),
+}
+
+
+def spell_family(spell):
+    for family, members in SPELL_FAMILIES.items():
+        if spell in members:
+            return family
+    return None
 
 
 def describe_spell(spell):
@@ -152,6 +185,12 @@ def describe_spell(spell):
 
     low += upgrade["low"]
     high += upgrade["high"]
+    family = spell_family(spell)
+    if family:
+        low += spell_training[family]
+        high += spell_training[family]
+        level = spell_training[family] + 1
+        return f"Deal {low}-{high} damage (Level {level}) — costs {cost} mana"
     return f"Deal {low}-{high} damage — costs {cost} mana"
 
 
@@ -164,6 +203,10 @@ def cast_spell(spell):
     upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
     low += upgrade["low"]
     high += upgrade["high"]
+    family = spell_family(spell)
+    if family:
+        low += spell_training[family]
+        high += spell_training[family]
 
     if mage.mana < cost:
         slow_print("Not enough mana!")
@@ -460,6 +503,13 @@ def lessons():
     while True:
         available_lessons = []
         for spell, cost in lessons_for_sale:
+            family = spell_family(spell)
+            family_owned = family and any(
+                known_spell in mage.spells for known_spell in SPELL_FAMILIES[family]
+            )
+            # Once the family is learned, its base lesson becomes repeatable training.
+            if spell in ("Fireball", "Ice Shard") and family_owned:
+                continue
             if spell in one_time_lessons and spell in mage.spells:
                 continue
             if spell == "Advanced Spark" and "Spark" not in mage.spells:
@@ -469,14 +519,24 @@ def lessons():
             prerequisite = lesson_prerequisites.get(spell)
             if prerequisite and prerequisite not in mage.spells:
                 continue
-            available_lessons.append((spell, cost))
+            available_lessons.append((spell, cost, None))
+
+        for family in SPELL_FAMILIES:
+            if any(known_spell in mage.spells for known_spell in SPELL_FAMILIES[family]):
+                training_cost = 8 + spell_training[family] * 4
+                available_lessons.append((f"Train {family}", training_cost, family))
 
         slow_print("\n📘 Spell Classroom")
         lesson_choices = {}
-        for index, (spell, cost) in enumerate(available_lessons, 1):
-            lesson_choices[str(index)] = (spell, cost)
+        for index, (spell, cost, family) in enumerate(available_lessons, 1):
+            lesson_choices[str(index)] = (spell, cost, family)
             price = "free" if cost == 0 else f"{cost} gems"
-            slow_print(f"{index}. Learn {spell} ({price}) — {describe_spell(spell)}")
+            if family:
+                next_level = spell_training[family] + 2
+                description = f"Increase {family} to Level {next_level} and boost its damage"
+            else:
+                description = describe_spell(spell)
+            slow_print(f"{index}. Learn {spell} ({price}) — {description}")
 
         leave_choice = str(len(available_lessons) + 1)
         slow_print(f"{leave_choice}. Leave classroom")
@@ -488,12 +548,20 @@ def lessons():
             slow_print("Invalid choice.")
             continue
 
-        spell, cost = lesson_choices[choice]
+        spell, cost, family = lesson_choices[choice]
         if player["gems"] < cost:
             slow_print("Not enough gems!")
             continue
 
         player["gems"] -= cost
+        if family:
+            spell_training[family] += 1
+            slow_print(
+                f"✨ {family} is now Level {spell_training[family] + 1}! "
+                "Its damage has increased."
+            )
+            continue
+
         replacement = lesson_prerequisites.get(spell)
         if spell == "Advanced Spark":
             replacement = "Spark"
@@ -530,13 +598,17 @@ def door_event():
 
 # --- Game Flow ---
 def reset_game():
+    global bosses_defeated
     mage.reset()
     player["gems"] = 0
     player["inventory"]["potions"] = 0
     player["inventory"]["scrolls"].clear()
+    bosses_defeated = 0
     for upgrade in spell_upgrades.values():
         upgrade["low"] = 0
         upgrade["high"] = 0
+    for family in spell_training:
+        spell_training[family] = 0
 
 
 def ask_to_restart():
@@ -552,11 +624,26 @@ def ask_to_restart():
 
 
 def boss_battle():
-    boss = {"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 30}
-    slow_print("\n💀 The Shadow Lord emerges from the darkness!")
+    global bosses_defeated
+    boss_number = bosses_defeated + 1
+    if boss_number <= len(BOSS_NAMES):
+        boss_name = BOSS_NAMES[boss_number - 1]
+    else:
+        boss_name = f"Shadow Lord Ascendant {boss_number - len(BOSS_NAMES)}"
+
+    # Each victory unlocks a boss with more HP, attack, and rewards.
+    boss = {
+        "name": boss_name,
+        "hp": 40 + (boss_number - 1) * 15,
+        "atk": 7 + (boss_number - 1) * 2,
+        "reward": 30 + (boss_number - 1) * 10,
+    }
+    slow_print(f"\n💀 Boss {boss_number}: {boss_name} emerges from the darkness!")
+    slow_print(f"HP: {boss['hp']}  Attack: {boss['atk']}  Reward: {boss['reward']} EXP/gems")
     result = battle(boss, can_flee=False, player_attack_range=(3, 6))
     if result == "victory":
-        slow_print("\n🏆 You have conquered the Academy Trial!")
+        bosses_defeated += 1
+        slow_print(f"\n🏆 Boss {boss_number} defeated! The next boss is now available.")
     return result
 
 
@@ -582,10 +669,6 @@ def main_hall():
             continue
         elif choice == "4":
             result = boss_battle()
-            if result == "victory":
-                slow_print("\n🎉 Congratulations! You completed the game!")
-                closing_credits()
-                return
         elif choice == "5":
             mage.hp = mage.max_hp
             mage.mana = mage.max_mana
@@ -606,6 +689,7 @@ def main_hall():
                 continue
             return
         # Fleeing ends only that encounter; it is not treated as a loss.
+        # Boss victories return to the hall, where the next boss can be faced.
 
 
 def start_game():
@@ -616,7 +700,6 @@ def start_game():
         player["name"] = ask("What is your name, apprentice")
         slow_print(f"\nWelcome, {player['name']}!")
         main_hall()
-        # main_hall only returns after a win, quit, or choosing not to restart.
         return
 
 

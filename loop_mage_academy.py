@@ -27,6 +27,61 @@ def ask(prompt):
     return input(" > ").strip()
 
 
+def make_bar(current, maximum, size=10, filled="█", empty="░"):
+    """Return a compact text bar, clamped between 0 and the maximum."""
+    current = max(0, min(current, maximum))
+    if maximum <= 0:
+        return empty * size
+    filled_length = round((current / maximum) * size)
+    return filled * filled_length + empty * (size - filled_length)
+
+
+def animate_resource(label, old_value, new_value, maximum, color=""):
+    """Briefly animate a HP or mana bar changing between two values."""
+    steps = max(1, abs(new_value - old_value))
+    if steps > 12:
+        steps = 12
+
+    for step in range(steps + 1):
+        value = round(old_value + (new_value - old_value) * (step / steps))
+        bar = make_bar(value, maximum)
+        print(f"\r{color}{label}: [{bar}] {value}/{maximum}", end="", flush=True)
+        time.sleep(0.04)
+    print()
+
+
+def hit_flash(amount, target="enemy"):
+    """Show a short, terminal-friendly damage flash."""
+    amount = max(0, amount)
+    if target == "player":
+        frames = [f"- - -  {amount} DMG  - - -", f"  \u274c  {amount} DMG  \u274c", f"- - -  {amount} DMG  - - -"]
+    else:
+        frames = [f"*  {amount} DMG  *", f"  \u2736  {amount} DMG  \u2736", f"*  {amount} DMG  *"]
+
+    for frame in frames:
+        print(f"\r{frame}", end="", flush=True)
+        time.sleep(0.06)
+    print()
+
+
+def spell_cast_effect(spell):
+    """Print a small visual effect when a damage or status spell is cast."""
+    if spell.startswith("Fireball"):
+        frames = ["  .  \U0001f525", " . \U0001f525 .", "\U0001f525  \U0001f525  \U0001f525"]
+    elif spell.startswith("Ice Shard"):
+        frames = ["  ❄", "  ❄  ❄", "❄  ❄  ❄"]
+    elif spell.startswith("Spark"):
+        frames = ["⚡", "⚡ ⚡", "⚡ ⚡ ⚡"]
+    else:
+        return
+
+    for frame in frames:
+        print(frame, end="", flush=True)
+        time.sleep(0.08)
+        print("\r", end="")
+    print()
+
+
 def closing_credits():
     slow_print("\nThanks for playing LoopMage Academy!", delay=0.04)
     time.sleep(1)
@@ -110,7 +165,7 @@ class LoopMage:
         self.mana = min(self.max_mana, self.mana + amount)
         restored = self.mana - old_mana
         if restored:
-            slow_print(f"You recover {restored} mana.")
+            animate_resource("Mana", old_mana, self.mana, self.max_mana)
 
 
 mage = LoopMage()
@@ -190,16 +245,23 @@ def cast_spell(spell):
 
         mage.mana -= cost
         if spell == "Minor Mend":
+            old_hp = mage.hp
             healed = min(max(1, int(mage.max_hp * 0.10)), mage.max_hp - mage.hp)
             mage.hp += healed
             slow_print(f"You cast {spell}! {icon} It restores {healed} HP.")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         else:
+            old_hp = mage.hp
             healed = mage.max_hp - mage.hp
             mage.hp = mage.max_hp
             slow_print(f"You cast Greater Restore! {icon} It restores {healed} HP and fully heals you.")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         return "healed"
 
+    old_mana = mage.mana
     mage.mana -= cost
+    animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
+
     if spell == "Reflect":
         slow_print("You prepare a reflective barrier…")
         return "reflect"
@@ -217,6 +279,7 @@ def cast_spell(spell):
 
     damage = random.randint(low, high)
     effect = "burn" if spell.startswith("Fireball") else "freeze" if spell.startswith("Ice Shard") else None
+    spell_cast_effect(spell)
     slow_print(f"You cast {spell}! {icon} It deals {damage} damage.")
     return ("damage", damage, effect)
 
@@ -253,10 +316,12 @@ def use_item():
             slow_print("You are already at full HP!")
             return None
 
+        old_hp = mage.hp
         healed = min(max(1, int(mage.max_hp * 0.40)), missing_hp)
         inventory["potions"] -= 1
         mage.hp += healed
         slow_print(f"You drink a potion and restore {healed} HP!")
+        animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         return "used"
 
     if choice == "2":
@@ -304,28 +369,46 @@ def boss_attack(enemy):
     if special and random.random() < 0.35:
         if special == "burn":
             damage = enemy["atk"]
+            old_hp = mage.hp
             mage.hp -= damage
             mage.burn_turns = max(mage.burn_turns, 2)
             slow_print(f"🔥 {enemy['name']} unleashes a cinder blast for {damage} damage! You are burning for 2 turns.")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         elif special == "heavy":
             damage = enemy["atk"] + 3
+            old_hp = mage.hp
             mage.hp -= damage
             slow_print(f"💥 {enemy['name']} uses a crushing strike for {damage} damage!")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         elif special == "freeze":
             damage = max(1, enemy["atk"] - 1)
+            old_hp = mage.hp
             mage.hp -= damage
             mage.frozen_turns = max(mage.frozen_turns, 1)
             slow_print(f"❄️ {enemy['name']} freezes you for {damage} damage! Your next action will be weakened.")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         elif special == "drain":
             damage = enemy["atk"]
+            old_hp = mage.hp
             mage.hp -= damage
             drained = min(2, mage.mana)
+            old_mana = mage.mana
             mage.mana -= drained
             slow_print(f"🌀 {enemy['name']} drains {damage} HP and {drained} mana!")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
+            animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
         return
 
-    mage.hp -= enemy["atk"]
-    slow_print(f"You take {enemy['atk']} damage!")
+    damage = enemy["atk"]
+    old_hp = mage.hp
+    mage.hp -= damage
+    slow_print(f"You take {damage} damage!")
+    hit_flash(damage, "player")
+    animate_resource("HP", old_hp, mage.hp, mage.max_hp)
 
 
 def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
@@ -343,8 +426,9 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             mage.frozen_turns -= 1
             slow_print("❄️ You are chilled; your next action deals half damage.")
 
-        slow_print(f"\nYour HP: {mage.hp}/{mage.max_hp}  Mana: {mage.mana}/{mage.max_mana}")
-        slow_print(f"{enemy['name']} HP: {enemy_hp}")
+        print(f"\nHP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
+        print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
+        slow_print(f"{enemy['name']} HP: [{make_bar(enemy_hp, enemy['hp'])}] {enemy_hp}/{enemy['hp']}")
         slow_print("\nChoose your action:\n1. Cast Spell\n2. Attack\n3. Use Item")
         if can_flee:
             slow_print("4. Run")
@@ -382,6 +466,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
                     damage = max(1, damage // 2)
                     slow_print(f"The chill weakens your spell to {damage} damage.")
                 enemy_hp -= damage
+                hit_flash(damage)
 
         elif action == "2":
             low, high = player_attack_range
@@ -390,6 +475,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
                 damage = max(1, damage // 2)
             slow_print(f"You strike for {damage} damage!")
             enemy_hp -= damage
+            hit_flash(damage)
 
         elif action == "3":
             result = use_item()
@@ -398,6 +484,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             elif isinstance(result, tuple) and result[0] == "damage":
                 damage = max(1, result[1] // 2) if chilled else result[1]
                 enemy_hp -= damage
+                hit_flash(damage)
 
         elif action == "4" and can_flee:
             slow_print("You flee from battle!")
@@ -424,6 +511,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             enemy_hp -= 2
             enemy_burn_turns -= 1
             slow_print(f"🔥 Burning deals 2 damage. {enemy['name']} HP: {max(0, enemy_hp)}")
+            hit_flash(2)
             if enemy_hp <= 0:
                 award_victory(enemy)
                 return "victory"
@@ -431,8 +519,11 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
         if enemy_frozen_turns:
             enemy_frozen_turns -= 1
             damage = max(1, enemy["atk"] // 2)
+            old_hp = mage.hp
             mage.hp -= damage
             slow_print(f"❄️ {enemy['name']}'s ice-weakened attack deals {damage} damage!")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         elif dodge_active:
             slow_print("You dodge the attack!")
             dodge_active = False
@@ -440,6 +531,7 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
             reflected_damage = enemy["atk"]
             slow_print("Your barrier reflects the attack! The enemy takes no special ability effect.")
             enemy_hp -= reflected_damage
+            hit_flash(reflected_damage)
             reflect_active = False
             if enemy_hp <= 0:
                 award_victory(enemy)
@@ -447,17 +539,24 @@ def battle(enemy, can_flee=True, player_attack_range=(2, 4)):
         elif enemy.get("special"):
             boss_attack(enemy)
         else:
-            mage.hp -= enemy["atk"]
-            slow_print(f"You take {enemy['atk']} damage!")
+            damage = enemy["atk"]
+            old_hp = mage.hp
+            mage.hp -= damage
+            slow_print(f"You take {damage} damage!")
+            hit_flash(damage, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
 
         if mage.hp <= 0:
             slow_print("You have fallen in battle…")
             return "defeat"
 
         if mage.burn_turns > 0:
+            old_hp = mage.hp
             mage.hp -= 1
             mage.burn_turns -= 1
             slow_print(f"🔥 You take 1 burn damage ({mage.burn_turns} turns remaining).")
+            hit_flash(1, "player")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
             if mage.hp <= 0:
                 slow_print("You have fallen in battle…")
                 return "defeat"
@@ -618,7 +717,8 @@ def show_status():
     slow_print("\n📊 Apprentice Status")
     slow_print(f"Name: {player['name'] or 'Unnamed Apprentice'}")
     slow_print(f"Level: {mage.level}  EXP: {mage.exp}/{mage.exp_to_next_level}")
-    slow_print(f"HP: {mage.hp}/{mage.max_hp}  Mana: {mage.mana}/{mage.max_mana}")
+    print(f"HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
+    print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
     slow_print(f"Gems: {player['gems']}  Bosses defeated: {bosses_defeated}")
     slow_print(f"Potions: {player['inventory']['potions']}  Scrolls: {len(player['inventory']['scrolls'])}")
     slow_print("Spells: " + ", ".join(mage.spells))
@@ -632,7 +732,7 @@ def boss_battle():
     boss = next_boss_details()
 
     slow_print(f"\n💀 Boss {boss['number']}: {boss['name']} emerges from the darkness!")
-    slow_print(f"HP: {boss['hp']}  Attack: {boss['atk']}  Reward: {boss['reward']} EXP/gems")
+    slow_print(f"HP: [{make_bar(boss['hp'], boss['hp'])}] {boss['hp']}  Attack: {boss['atk']}  Reward: {boss['reward']} EXP/gems")
     descriptions = {
         "burn": "cinder blast (burns you)",
         "heavy": "crushing strike",
@@ -652,12 +752,16 @@ def boss_battle():
 
         slow_print(f"\n🏆 Boss {bosses_defeated} defeated! The next boss is now available.")
         if bosses_defeated % 3 == 0:
+            old_max_hp = mage.max_hp
+            old_max_mana = mage.max_mana
             mage.max_hp += 5
             mage.max_mana += 2
             mage.hp = mage.max_hp
             mage.mana = mage.max_mana
             add_potion()
             slow_print("🌟 Milestone reward! +5 max HP, +2 max Mana, a potion, and full recovery!")
+            animate_resource("HP", old_max_hp, mage.max_hp, mage.max_hp)
+            animate_resource("Mana", old_max_mana, mage.max_mana, mage.max_mana)
 
     return result
 
@@ -696,8 +800,12 @@ def offer_endless_mode():
     choice = ask("Enter Endless Ascendant Mode? (yes/no)").lower()
     if choice in ("yes", "y"):
         endless_mode = True
+        old_hp = mage.hp
+        old_mana = mage.mana
         mage.hp = mage.max_hp
         mage.mana = mage.max_mana
+        animate_resource("HP", old_hp, mage.hp, mage.max_hp)
+        animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
         slow_print("Endless Ascendant Mode unlocked! Bosses will continue scaling forever.")
         return True
 
@@ -737,9 +845,13 @@ def main_hall():
                     continue
                 return
         elif choice == "5":
+            old_hp = mage.hp
+            old_mana = mage.mana
             mage.hp = mage.max_hp
             mage.mana = mage.max_mana
             slow_print("You rest and recover your strength.")
+            animate_resource("HP", old_hp, mage.hp, mage.max_hp)
+            animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
             continue
         elif choice == "6":
             show_status()

@@ -1,6 +1,6 @@
 # LoopMage Academy
 
-LoopMage Academy is a text-based Python adventure where you play as an apprentice mage exploring the Academy. Battle monsters, earn gems and experience, learn spells, buy supplies, and defeat the Shadow Lord to complete the trial.
+LoopMage Academy is a text-based Python adventure where you play as an apprentice mage exploring the Academy. Battle monsters, earn gems and experience, learn spells, buy supplies, defeat 10 campaign bosses, and optionally continue in Endless Ascendant Mode.
 
 ## Requirements
 
@@ -25,10 +25,10 @@ Enter the number for the menu option you want and press Enter.
 
 1. **Explore the Hallway** — Encounter a random monster or find an empty hallway.
 2. **Visit the Shop** — Buy potions and scrolls or upgrade known spells.
-3. **Attend Lessons** — Learn new spells using gems.
-4. **Open Door** — Find gems or enter battle with a random monster.
-5. **Face the Boss** — Challenge the Shadow Lord.
-6. **Rest** — Restore all HP and mana.
+3. **Attend Lessons** — Learn new spells or train Fireball and Ice Shard using gems.
+4. **Face the Boss** — Challenge the next campaign boss or Ascendant boss.
+5. **Rest** — Restore all HP and mana.
+6. **View Status** — Check your level, resources, spells, training, and boss progress.
 7. **Quit Game** — Exit and see the closing credits.
 
 ## Combat
@@ -38,7 +38,7 @@ During battle, choose one of these actions:
 - **Cast Spell** — Use one of the spells you know.
 - **Attack** — Deal random physical damage.
 - **Use Item** — Drink a potion or use a scroll.
-- **Run** — Escape from regular encounters. Running is not allowed against the final boss.
+- **Run** — Escape from regular encounters. Running is not allowed against bosses.
 
 Enemies attack after every completed turn. You recover one mana after an enemy attack.
 
@@ -46,44 +46,67 @@ Enemies attack after every completed turn. You recover one mana after an enemy a
 
 | Monster | HP | Attack | Reward |
 |---|---:|---:|---:|
-| Goblin | 6 | 2 | 3 |
-| Skeleton | 8 | 3 | 4 |
-| Wolf | 10 | 4 | 5 |
-| Orc | 14 | 5 | 7 |
-| Dark Mage | 16 | 6 | 8 |
+| Goblin | 6 | 2 | 4 |
+| Skeleton | 8 | 3 | 6 |
+| Wolf | 10 | 4 | 8 |
+| Orc | 14 | 5 | 12 |
+| Dark Mage | 16 | 6 | 16 |
 
-Defeating monsters grants experience and gems. The boss has 40 HP, attacks for 7 damage, and grants 20 experience and gems.
+Defeating monsters grants experience and gems.
+
+## Bosses
+
+The campaign includes 10 increasingly difficult bosses, beginning with the Shadow Lord and ending with the Celestial Devourer. Bosses have phases and one of several special abilities: burning attacks, heavy strikes, freezing attacks, or mana draining curses.
+
+Bosses scale for HP and attack. Every third boss victory grants +5 maximum HP, +2 maximum mana, a potion, and full recovery.
 
 ## Spells
 
 You begin by knowing **Spark**. Additional spells can be learned in the Spell Classroom:
 
-- **Advanced Spark** — An upgrade that replaces Spark.
-- **Fireball** — A powerful damage spell.
-- **Ice Shard** — An icy damage spell.
-- **Reflect** — Deflect an enemy's attack back at it.
+- **Advanced Spark** — A more powerful version that replaces Spark.
+- **Fireball** — A powerful damage spell that can burn enemies.
+- **Fireball II / III** — Higher-tier Fireball lessons.
+- **Ice Shard** — An icy damage spell that can weaken enemies.
+- **Ice Shard II / III** — Higher-tier Ice Shard lessons.
+- **Reflect** — Reflect the next enemy attack back at the enemy.
 - **Dodge** — Avoid the next enemy attack.
 - **Minor Mend** — Restore 10% of maximum HP.
-- **Greater Restore** — Restore 20% of maximum HP. Requires Minor Mend first and replaces it.
+- **Greater Restore** — Immediately restore HP to full. Requires Minor Mend first and replaces it.
 
-Damage spells consume mana, but their exact damage is randomized within a spell's range. Spell upgrades available in the shop increase a spell's minimum and maximum damage.
+Fireball and Ice Shard can be retrained repeatedly in the Spell Classroom. Training increases the damage of every tier in that spell family.
+
+Damage spells consume mana, and exact damage is randomized within the spell's range. Shop upgrades increase a spell's minimum and maximum damage.
 
 ## Items
 
-- **Potion** — Restores up to 40% of maximum HP.
+- **Potion** — Restores up to 40% of maximum HP and never heals beyond full HP.
 - **Scroll of Flames** — Deals 6–10 damage.
 - **Scroll of Frost** — Deals 5–8 damage.
 - **Scroll of Thunder** — Deals 7–12 damage.
 
 ## Progression
 
-Defeating monsters gives EXP and gems. EXP advances your level and restores HP and mana after each level-up. Gems can be spent on potions, scrolls, lessons, and spell upgrades.
+Defeating enemies gives EXP and gems. EXP advances your level and restores HP and mana after each level-up. Gems can be spent on potions, scrolls, lessons, spell upgrades, and repeatable spell-family training.
 
-If you are defeated, you can restart or quit. Restarting resets the mage's level, gems, inventory, and spell upgrades.
+If you are defeated, you can restart or quit. Restarting resets the mage's level, gems, inventory, boss progress, status effects, and spell upgrades.
 
-## Winning
+## Winning and Endless Mode
 
-Defeat the **Shadow Lord** to complete the Academy Trial and win the game.
+Defeat the **Celestial Devourer**, the 10th boss, to complete the Academy Trial. After victory, you may choose **Endless Ascendant Mode**, where increasingly powerful Shadow Lord Ascendants continue the challenge.
+
+## Recent Updates
+
+- Added 10 named campaign bosses plus endlessly scaling Ascendant bosses.
+- Added boss second phases and burn, freeze, heavy strike, and mana-drain abilities.
+- Balanced Reflect so a prepared barrier reflects one attack without triggering boss special abilities.
+- Smoothed boss scaling to +10 HP and +1 attack per campaign boss.
+- Added repeatable Fireball and Ice Shard family training.
+- Added status-effect resets on game restart and full-HP healing guards.
+- Changed Greater Restore to restore HP directly to full and leave no lingering heal effect.
+- Added boss milestone rewards every third victory.
+- Added the Celestial Devourer as the campaign final boss.
+- Added optional Endless Ascendant Mode after campaign victory.
 
 ## Credits
 

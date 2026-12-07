@@ -1,6 +1,6 @@
 # LoopMage Academy
 
-LoopMage Academy is a text-based Python adventure where you play as an apprentice mage exploring the Academy. Battle monsters, earn gems and experience, learn spells, buy supplies, defeat 10 campaign bosses, and optionally continue in Endless Ascendant Mode.
+LoopMage Academy is a text-based Python adventure where you play as an apprentice mage exploring the Academy. Battle monsters, earn gems and experience, learn spells, buy supplies, defeat 15 campaign bosses, and optionally continue in Endless Ascendant Mode.
 
 ## Requirements
 
@@ -54,30 +54,35 @@ Enemies attack after every completed turn. You recover one mana after an enemy a
 
 ## Bosses
 
-The campaign has 10 bosses. Rewards are awarded as both EXP and gems. Every boss has a second phase when reduced to half HP or less; entering phase two permanently increases its attack by 2 for the rest of that fight.
+The campaign contains 15 bosses. Bosses have a second phase at half HP or less, which permanently increases their attack by 2 for the remainder of the fight.
 
 ### Campaign Bosses
 
-| No. | Boss | HP | Attack | Reward (EXP + gems) | Special Ability | Phase Behavior |
-|---:|---|---:|---:|---:|---|---|
-| 1 | Shadow Lord | 40 | 7 | 30 + 30 | Cinder blast: damages and burns you | At half HP, attack +2 |
-| 2 | The Ashen Knight | 50 | 8 | 38 + 38 | Crushing strike: deals extra damage | At half HP, attack +2 |
-| 3 | Frostfang the Eternal | 60 | 9 | 46 + 46 | Frost attack: damages you and weakens your next action | At half HP, attack +2 |
-| 4 | The Crystal Tyrant | 70 | 10 | 54 + 54 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
-| 5 | Dread Alchemist | 80 | 11 | 62 + 62 | Cinder blast: damages and burns you | At half HP, attack +2 |
-| 6 | The Stormbound King | 90 | 12 | 70 + 70 | Crushing strike: deals extra damage | At half HP, attack +2 |
-| 7 | Abyssal Warden | 100 | 13 | 78 + 78 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
-| 8 | The Lich Sovereign | 110 | 14 | 86 + 86 | Frost attack: damages you and weakens your next action | At half HP, attack +2 |
-| 9 | The Academy's First Mage | 120 | 15 | 94 + 94 | Cinder blast: damages and burns you | At half HP, attack +2 |
-| 10 | The Celestial Devourer | 130 | 16 | 102 + 102 | Mana-draining curse: damages you and drains mana | At half HP, attack +2 |
+| No. | Boss | HP | Attack | Reward (EXP + gems) | Special Ability |
+|---:|---|---:|---:|---:|---|
+| 1 | Shadow Lord | 40 | 7 | 30 + 30 | Cinder blast; damages and applies burn |
+| 2 | The Ashen Knight | 50 | 8 | 38 + 38 | Crushing strike; deals extra damage |
+| 3 | Frostfang the Eternal | 60 | 9 | 46 + 46 | Frost attack; weakens the mage's next action |
+| 4 | The Crystal Tyrant | 70 | 10 | 54 + 54 | Mana-draining curse |
+| 5 | Dread Alchemist | 80 | 11 | 62 + 62 | Cinder blast; damages and applies burn |
+| 6 | The Stormbound King | 90 | 12 | 70 + 70 | Crushing strike; deals extra damage |
+| 7 | Abyssal Warden | 100 | 13 | 78 + 78 | Mana-draining curse |
+| 8 | The Lich Sovereign | 110 | 14 | 86 + 86 | Frost attack; weakens the mage's next action |
+| 9 | The Academy's First Mage | 120 | 15 | 94 + 94 | Cinder blast; damages and applies burn |
+| 10 | The Void Matriarch | 130 | 16 | 102 + 102 | Mana-draining curse |
+| 11 | The Iron Colossus | 140 | 17 | 110 + 110 | Crushing strike; deals extra damage |
+| 12 | The Thorned Queen | 150 | 18 | 118 + 118 | Frost attack; weakens the mage's next action |
+| 13 | The Eclipsed Twin | 160 | 19 | 126 + 126 | Cinder blast; damages and applies burn |
+| 14 | The Primordial Dragon | 170 | 20 | 134 + 134 | Crushing strike; deals extra damage |
+| 15 | The Celestial Devourer | 180 | 21 | 142 + 142 | Mana-draining curse; the final and strongest boss |
 
-Boss special abilities have a 35% chance to trigger on an attack. Reflect can block and reflect one incoming boss attack; a reflected attack does not trigger the boss's special ability.
+Boss special abilities have a 35% chance to trigger. Reflect can block and reflect one incoming boss attack; a reflected attack does not trigger the boss's special ability.
 
 Every third boss victory before the final boss grants +5 maximum HP, +2 maximum mana, one potion, and full recovery.
 
 ### Endless Ascendants
 
-Defeating the Celestial Devourer completes the campaign. The player may then enter Endless Ascendant Mode, where increasingly powerful Shadow Lord Ascendants continue the challenge. Ascendants follow the same scaling pattern: each next boss gains 10 HP, 1 base attack, and 8 EXP/gems in reward. Their special abilities cycle through the campaign abilities, and they use the same second-phase behavior.
+Defeating the Celestial Devourer completes the 15-boss campaign. The player may then enter Endless Ascendant Mode, where infinitely scaling Shadow Lord Ascendants continue the challenge. Ascendants gain 10 HP, 1 attack, and 8 EXP/gems for each boss after the campaign and cycle through the existing special abilities.
 
 ## Spells
 
@@ -112,19 +117,19 @@ If you are defeated, you can restart or quit. Restarting resets the mage's level
 
 ## Winning and Endless Mode
 
-Defeat the **Celestial Devourer**, the 10th boss, to complete the Academy Trial. After victory, you may choose **Endless Ascendant Mode**, where increasingly powerful Shadow Lord Ascendants continue the challenge.
+Defeat the **Celestial Devourer**, the 15th boss, to complete the Academy Trial. After victory, you may choose **Endless Ascendant Mode**, where increasingly powerful Shadow Lord Ascendants continue the challenge.
 
 ## Recent Updates
 
-- Added 10 named campaign bosses plus endlessly scaling Ascendant bosses.
+- Expanded the campaign to 15 named bosses, with the Celestial Devourer as the final boss.
+- Added Void Matriarch, Iron Colossus, Thorned Queen, Eclipsed Twin, and Primordial Dragon.
 - Added boss second phases and burn, freeze, heavy strike, and mana-drain abilities.
 - Balanced Reflect so a prepared barrier reflects one attack without triggering boss special abilities.
-- Smoothed boss scaling to +10 HP and +1 attack per boss.
+- Smoothed boss scaling to +10 HP, +1 attack, and +8 EXP/gems per Ascendant boss.
 - Added repeatable Fireball and Ice Shard family training.
 - Added status-effect resets on game restart and full-HP healing guards.
 - Changed Greater Restore to restore HP directly to full and leave no lingering heal effect.
 - Added boss milestone rewards every third victory.
-- Added the Celestial Devourer as the campaign final boss.
 - Added optional Endless Ascendant Mode after campaign victory.
 - Added animated HP and mana bars for healing, resting, mana recovery, and damage.
 - Added brief hit flashes and spell-casting effects for Spark, Fireball, and Ice Shard.

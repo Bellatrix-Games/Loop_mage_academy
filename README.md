@@ -107,6 +107,8 @@ Defeat the **Celestial Devourer**, the 10th boss, to complete the Academy Trial.
 - Added boss milestone rewards every third victory.
 - Added the Celestial Devourer as the campaign final boss.
 - Added optional Endless Ascendant Mode after campaign victory.
+- Added animated HP and mana bars for healing, resting, mana recovery, and damage.
+- Added brief hit flashes and spell-casting effects for Spark, Fireball, and Ice Shard.
 
 ## Credits
 

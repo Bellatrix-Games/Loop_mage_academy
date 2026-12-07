@@ -54,7 +54,7 @@ Enemies attack after each completed turn. The mage recovers 1 mana after survivi
 
 ## Bosses
 
-The campaign has 10 bosses. Boss stats scale by +10 HP, +1 attack, and +8 EXP/gems reward for each successive boss.
+The campaign has 15 bosses. Boss stats scale by +10 HP, +1 attack, and +8 EXP/gems reward for each successive boss. Each boss has a second phase at half HP or less, increasing its attack by 2 for the rest of the fight.
 
 | No. | Boss | HP | Attack | Reward (EXP + gems) | Special ability |
 |---:|---|---:|---:|---:|---|
@@ -67,13 +67,22 @@ The campaign has 10 bosses. Boss stats scale by +10 HP, +1 attack, and +8 EXP/ge
 | 7 | Abyssal Warden | 100 | 13 | 78 + 78 | Mana-draining curse |
 | 8 | The Lich Sovereign | 110 | 14 | 86 + 86 | Frost attack; weakens the mage's next action |
 | 9 | The Academy's First Mage | 120 | 15 | 94 + 94 | Cinder blast; damages and applies burn |
-| 10 | The Celestial Devourer | 130 | 16 | 102 + 102 | Mana-draining curse; final campaign boss |
+| 10 | The Void Matriarch | 130 | 16 | 102 + 102 | Mana-draining curse |
+| 11 | The Iron Colossus | 140 | 17 | 110 + 110 | Crushing strike; deals extra damage |
+| 12 | The Thorned Queen | 150 | 18 | 118 + 118 | Frost attack; weakens the mage's next action |
+| 13 | The Eclipsed Twin | 160 | 19 | 126 + 126 | Cinder blast; damages and applies burn |
+| 14 | The Primordial Dragon | 170 | 20 | 134 + 134 | Crushing strike; deals extra damage |
+| 15 | The Celestial Devourer | 180 | 21 | 142 + 142 | Mana-draining curse; final and strongest campaign boss |
 
-Every third boss victory before the final boss (bosses 3, 6, and 9) grants +5 maximum HP, +2 maximum mana, one potion, and full recovery.
+Every third boss victory before the final boss (bosses 3, 6, 9, and 12) grants +5 maximum HP, +2 maximum mana, one potion, and full recovery.
+
+### Endless Ascendants
+
+Defeating The Celestial Devourer completes the 15-boss campaign. You may then enter Endless Ascendant Mode, where Shadow Lord Ascendants continue indefinitely. The first Ascendant is boss #16, with 190 HP, 22 attack, and a 150 EXP/gems reward; stats continue scaling by +10 HP, +1 attack, and +8 reward for each subsequent boss.
 
 ## Spells
 
-You begin with **Spark**. Lessons are available in the Spell Classroom; spell costs and damage ranges are listed below. Damage can vary randomly within the stated range.
+You begin with **Spark**. Lessons are available in the Spell Classroom; damage is randomized within each spell's range.
 
 | Spell | Damage / effect | Mana cost |
 |---|---|---:|
@@ -90,7 +99,7 @@ You begin with **Spark**. Lessons are available in the Spell Classroom; spell co
 | Minor Mend | Restore 10% of maximum HP (at least 1 HP) | 3 |
 | Greater Restore | Restore HP to full; requires and replaces Minor Mend | 5 |
 
-Fireball and Ice Shard have three tiers. Learn each tier in order. Training either family is repeatable and increases the damage of every tier in that family. The shop can also upgrade known damage spells: each upgrade costs 12 gems and adds 1 to both the spell's minimum and maximum damage.
+Learn Fireball and Ice Shard tiers in order. Training either family is repeatable and increases the damage of every tier in that family. The shop can also upgrade known damage spells: each upgrade costs 12 gems and adds 1 to both the spell's minimum and maximum damage.
 
 ## Items
 
@@ -99,7 +108,7 @@ Fireball and Ice Shard have three tiers. Learn each tier in order. Training eith
 - **Scroll of Frost** — Deals 5–8 damage.
 - **Scroll of Thunder** — Deals 7–12 damage.
 
-Scrolls are consumed when used. Potions and scrolls can be bought in the shop; scrolls can also be found as lesson? No: only the shop provides scrolls.
+Scrolls are consumed when used and can be purchased in the shop.
 
 ## Progression
 
@@ -109,15 +118,16 @@ If you are defeated, you can restart or quit. Restarting resets the mage's level
 
 ## Winning and Endless Mode
 
-Defeat **The Celestial Devourer**, the 10th boss, to complete the Academy Trial. You may then choose **Endless Ascendant Mode**, where Shadow Lord Ascendants continue indefinitely with scaling HP, attack, and rewards. The first Ascendant starts at 140 HP, 17 attack, and 110 EXP/gems reward.
+Defeat **The Celestial Devourer**, the 15th boss, to complete the Academy Trial. After victory, you may choose **Endless Ascendant Mode** and continue battling increasingly powerful Shadow Lord Ascendants.
 
 ## Recent Updates
 
-- Set the campaign to 10 named bosses, with The Celestial Devourer as the final boss.
-- Added infinitely scaling Shadow Lord Ascendants after campaign victory.
+- Adjusted the campaign to 15 bosses and made **The Celestial Devourer** the definitive final boss.
+- Added five bosses to the campaign: The Void Matriarch, The Iron Colossus, The Thorned Queen, The Eclipsed Twin, and The Primordial Dragon.
+- Updated the boss progression and rewards to scale by +10 HP, +1 attack, and +8 EXP/gems per boss; the final boss is now boss #15 (180 HP, 21 attack, 142 EXP/gems).
+- Updated the campaign-victory and Endless Ascendant transition to occur after defeating boss #15; Ascendants begin at boss #16.
 - Added boss second phases and burn, freeze, heavy strike, and mana-drain abilities.
-- Added Reflect and Dodge defensive spells, plus Fireball and Ice Shard spell families with tier upgrades and repeatable training.
-- Added Minor Mend and Greater Restore healing spells.
+- Added repeatable Fireball and Ice Shard family training, defensive spells, and healing spells.
 - Added shop upgrades for damage spells, potions, and three types of damage scrolls.
 - Added milestone rewards every third boss victory before the final boss.
 - Added status-effect resets on game restart and guards against healing beyond full HP.

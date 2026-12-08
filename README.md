@@ -66,7 +66,6 @@ Lazerus is a warlock who died after tripping over his robes and falling into a v
 
 These are planned targets, not guaranteed release dates. Updates will be reviewed before being added to the game.
 
-- **December 21, 2026:** Save/load, achievements, and critical hits with Lazerus's reactions.
 - **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
 - **January 18, 2027:** Equipment slots, items, and rare boss drops.
 - **February 1, 2027:** Quests with progress tracking and rewards.
@@ -75,6 +74,7 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
+- Added save/load, achievements, and critical hits with Lazerus's reactions.
 - Rebranded the game as **Lazerus: The Academy Trials**.
 - Added Lazerus's introduction, robe-related origin story, and companion banter.
 - Added dialogue during exploration, lessons, victories, and boss milestones.

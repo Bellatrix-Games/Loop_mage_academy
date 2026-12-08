@@ -5,6 +5,7 @@ import time
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
 bosses_defeated = 0
 endless_mode = False
+companion_tone = "encourage"
 
 
 def slow_print(text, delay=0.02):
@@ -56,9 +57,11 @@ def spell_cast_effect(spell):
 
 
 def closing_credits():
-    slow_print("\nThanks for playing LoopMage Academy!", 0.04)
+    slow_print("\nThanks for playing Lazerus: The Academy Trials!", 0.04)
     time.sleep(1)
-    slow_print("\n             LOOPMAGE ACADEMY", 0.05)
+    slow_print("\n             LAZERUS", 0.05)
+    time.sleep(1)
+    slow_print("\n       THE ACADEMY TRIALS", 0.04)
     time.sleep(1)
     slow_print("\n        Created by: Bellatrix Games", 0.04)
     time.sleep(1)

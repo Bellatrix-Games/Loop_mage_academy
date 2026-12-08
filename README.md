@@ -54,6 +54,17 @@ Enter the number for the menu option you want and press Enter.
 
 Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by the final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
 
+## Updates Coming Soon
+
+These are planned targets, not guaranteed release dates. Updates will be reviewed before being added to the game.
+
+- **December 21, 2026:** Save/load, achievements, and critical hits with Lazerus's reactions.
+- **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
+- **January 18, 2027:** Equipment slots, items, and rare boss drops.
+- **February 1, 2027:** Quests with progress tracking and rewards.
+- **February 15, 2027:** Dungeons, floors, and unique encounters.
+- **March 1, 2027:** Integration, playtesting, balancing, and polish.
+
 ## Recent Updates
 
 - Rebranded the game as **Lazerus: The Academy Trials**.

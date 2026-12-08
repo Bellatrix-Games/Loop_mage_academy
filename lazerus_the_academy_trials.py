@@ -1,4 +1,7 @@
+import json
+import os
 import random
+import tempfile
 import textwrap
 import time
 
@@ -7,11 +10,19 @@ GAME_NAME = "Lazerus: The Academy Trials"
 COMPACT_TEXT_WIDTH = 40
 COMPACT_BAR_SIZE = 6
 COMPACT_CREDIT_PAUSE = 0.0
+SAVE_FILE = "savegame.json"
+SAVE_VERSION = 1
+ACHIEVEMENTS = {
+    "first_monster": "First Monster Defeated",
+    "first_boss": "First Boss Defeated",
+    "campaign_complete": "Academy Trial Conquered",
+}
 
 
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
 bosses_defeated = 0
 endless_mode = False
+achievements = {key: False for key in ACHIEVEMENTS}
 
 
 def slow_print(text, delay=0.02):
@@ -187,6 +198,12 @@ def lazerus_says(line):
 
 def lazerus_banter(lines):
     lazerus_says(random.choice(lines))
+
+
+def unlock(achievement):
+    if not achievements[achievement]:
+        achievements[achievement] = True
+        slow_print(f"🏅 Achievement unlocked: {ACHIEVEMENTS[achievement]}!")
 
 
 def next_boss_details():
@@ -422,6 +439,8 @@ def award_victory(enemy):
     mage.gain_exp(reward)
     player["gems"] += reward
     slow_print(f"You gained {reward} EXP and {reward} gems!")
+    if not enemy.get("special"):
+        unlock("first_monster")
     lazerus_banter(LAZERUS_VICTORY_BANTER)
 
 
@@ -509,7 +528,13 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
             damage = random.randint(low, high)
             if chilled:
                 damage = max(1, damage // 2)
-            slow_print(f"You strike for {damage} damage!")
+            if random.random() < 0.10:
+                boosted = damage * random.uniform(1.5, 1.8)
+                rounded = int(boosted)
+                damage = max(damage + 1, rounded + (random.random() < boosted - rounded))
+                slow_print(f"💥 Critical hit! You strike for {damage} damage!")
+            else:
+                slow_print(f"You strike for {damage} damage!")
             enemy_hp -= damage
             hit_flash(damage)
         elif action == "3":
@@ -708,6 +733,8 @@ def show_status():
     slow_print(f"Gems: {player['gems']} | Bosses defeated: {bosses_defeated}")
     slow_print(f"Potions: {player['inventory']['potions']} | Scrolls: {len(player['inventory']['scrolls'])}")
     slow_print("Spells: " + ", ".join(mage.spells))
+    unlocked = [name for key, name in ACHIEVEMENTS.items() if achievements[key]]
+    slow_print("Achievements: " + (", ".join(unlocked) if unlocked else "None yet"))
     for family, level in spell_training.items():
         if level:
             slow_print(f"{family} training: Level {level + 1}")
@@ -726,9 +753,11 @@ def boss_battle():
     if result != "victory":
         return result
     bosses_defeated += 1
+    unlock("first_boss")
     if bosses_defeated == len(BOSS_NAMES):
         slow_print("\n🏆 The Celestial Devourer, the mightiest of the Academy's bosses, has fallen!")
         slow_print("\n🎉 You have conquered the Academy Trial!")
+        unlock("campaign_complete")
         lazerus_says("Death has been cheated, vengeance served. Not bad for a man who tripped over his own robes.")
         return "campaign_victory"
     slow_print(f"\n🏆 Boss {bosses_defeated} defeated! The next boss is now available.")
@@ -745,6 +774,134 @@ def boss_battle():
     return "victory"
 
 
+def save_game(path=SAVE_FILE):
+    state = {
+        "version": SAVE_VERSION,
+        "player": player,
+        "mage": {
+            key: getattr(mage, key)
+            for key in ("level", "exp", "exp_to_next_level", "max_hp", "hp",
+                        "max_mana", "mana", "spells", "burn_turns", "frozen_turns")
+        },
+        "bosses_defeated": bosses_defeated,
+        "endless_mode": endless_mode,
+        "spell_upgrades": spell_upgrades,
+        "spell_training": spell_training,
+        "achievements": achievements,
+    }
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=os.path.dirname(os.path.abspath(path)),
+            prefix=".lazerus-save-", suffix=".tmp", delete=False,
+        ) as save:
+            temporary_path = save.name
+            json.dump(state, save, ensure_ascii=False, indent=2)
+            save.write("\n")
+        os.replace(temporary_path, path)
+        temporary_path = None
+    except OSError as error:
+        slow_print(f"Could not save game: {error}")
+        return False
+    finally:
+        if temporary_path is not None:
+            try:
+                os.remove(temporary_path)
+            except OSError as error:
+                slow_print(f"Could not remove temporary save file: {error}")
+    slow_print(f"Game saved to {path}.")
+    return True
+
+
+def validate_save(state):
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def nonnegative_integer(value):
+        return type(value) is int and value >= 0
+
+    require(isinstance(state, dict), "The save must contain an object.")
+    require(type(state.get("version")) is int and state["version"] == SAVE_VERSION,
+            "Unsupported or missing save version.")
+    saved_player = state.get("player")
+    saved_mage = state.get("mage")
+    require(isinstance(saved_player, dict) and isinstance(saved_mage, dict),
+            "Missing player or mage data.")
+    require(isinstance(saved_player.get("name"), str), "Invalid player name.")
+    require(nonnegative_integer(saved_player.get("gems")), "Invalid gem count.")
+    inventory = saved_player.get("inventory")
+    require(isinstance(inventory, dict), "Invalid inventory.")
+    require(nonnegative_integer(inventory.get("potions")), "Invalid potion count.")
+    scrolls = inventory.get("scrolls")
+    require(isinstance(scrolls, list) and all(
+        scroll in ("Scroll of Flames", "Scroll of Frost", "Scroll of Thunder")
+        for scroll in scrolls
+    ), "Invalid scrolls.")
+    for key in ("level", "exp", "exp_to_next_level", "max_hp", "hp",
+                "max_mana", "mana", "burn_turns", "frozen_turns"):
+        require(nonnegative_integer(saved_mage.get(key)), f"Invalid mage {key}.")
+    require(saved_mage["level"] >= 1 and saved_mage["exp_to_next_level"] > 0
+            and saved_mage["exp"] < saved_mage["exp_to_next_level"],
+            "Invalid level or experience.")
+    require(saved_mage["max_hp"] > 0 and 0 < saved_mage["hp"] <= saved_mage["max_hp"]
+            and saved_mage["max_mana"] > 0 and saved_mage["mana"] <= saved_mage["max_mana"],
+            "Invalid HP or mana.")
+    spells = saved_mage.get("spells")
+    require(isinstance(spells, list) and all(isinstance(spell, str) and spell in SPELL_DATA
+                                             for spell in spells)
+            and len(spells) == len(set(spells)), "Invalid spells.")
+    require(nonnegative_integer(state.get("bosses_defeated")), "Invalid boss progress.")
+    require(type(state.get("endless_mode")) is bool, "Invalid endless mode.")
+    require(state["bosses_defeated"] < len(BOSS_NAMES)
+            or state["endless_mode"], "Completed campaign must be in endless mode.")
+    require(not state["endless_mode"] or state["bosses_defeated"] >= len(BOSS_NAMES),
+            "Endless mode requires campaign completion.")
+    upgrades = state.get("spell_upgrades")
+    require(isinstance(upgrades, dict) and set(upgrades) == set(spell_upgrades),
+            "Invalid spell upgrades.")
+    for upgrade in upgrades.values():
+        require(isinstance(upgrade, dict)
+                and all(nonnegative_integer(upgrade.get(key)) for key in ("low", "high")),
+                "Invalid spell upgrade values.")
+    training = state.get("spell_training")
+    require(isinstance(training, dict) and set(training) == set(spell_training)
+            and all(nonnegative_integer(value) for value in training.values()),
+            "Invalid spell training.")
+    saved_achievements = state.get("achievements")
+    require(isinstance(saved_achievements, dict) and set(saved_achievements) == set(ACHIEVEMENTS)
+            and all(type(value) is bool for value in saved_achievements.values()),
+            "Invalid achievements.")
+
+
+def load_game(path=SAVE_FILE):
+    global bosses_defeated, endless_mode
+    try:
+        with open(path, encoding="utf-8") as save:
+            state = json.load(save)
+        validate_save(state)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
+        slow_print(f"Could not load game: {error}")
+        return False
+
+    player.clear()
+    player.update(state["player"])
+    for key, value in state["mage"].items():
+        if key in ("level", "exp", "exp_to_next_level", "max_hp", "hp",
+                   "max_mana", "mana", "spells", "burn_turns", "frozen_turns"):
+            setattr(mage, key, value)
+    bosses_defeated = state["bosses_defeated"]
+    endless_mode = state["endless_mode"]
+    spell_upgrades.clear()
+    spell_upgrades.update(state["spell_upgrades"])
+    spell_training.clear()
+    spell_training.update(state["spell_training"])
+    achievements.clear()
+    achievements.update(state["achievements"])
+    slow_print(f"Game loaded from {path}.")
+    return True
+
+
 def reset_game():
     global bosses_defeated, endless_mode
     mage.reset()
@@ -753,6 +910,8 @@ def reset_game():
     player["inventory"]["scrolls"].clear()
     bosses_defeated = 0
     endless_mode = False
+    for key in achievements:
+        achievements[key] = False
     for upgrade in spell_upgrades.values():
         upgrade["low"] = upgrade["high"] = 0
     for family in spell_training:
@@ -791,7 +950,7 @@ def main_hall():
             slow_print(f"Next challenge: #{upcoming['number']} {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
         else:
             slow_print(f"Campaign boss {upcoming['number']}/15: {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game")
+        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game\n8. Save Game\n9. Load Game")
         choice = ask("Choose an option")
         if choice == "1":
             result = random_encounter()
@@ -820,6 +979,21 @@ def main_hall():
         elif choice == "7":
             closing_credits()
             return
+        elif choice == "8":
+            if os.path.exists(SAVE_FILE):
+                answer = ask("Overwrite the existing save? (yes/no)").lower()
+                if answer not in ("yes", "y"):
+                    slow_print("Save cancelled.")
+                    continue
+            save_game()
+            continue
+        elif choice == "9":
+            answer = ask("Load the saved game and replace your current progress? (yes/no)").lower()
+            if answer in ("yes", "y"):
+                load_game()
+            else:
+                slow_print("Load cancelled.")
+            continue
         else:
             slow_print("Invalid choice.")
             continue

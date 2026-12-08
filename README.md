@@ -10,6 +10,7 @@
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
+- Save/load, achievement tracking, and a 10% critical-hit chance on basic attacks
 - Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
@@ -49,6 +50,12 @@ Enter the number for the menu option you want and press Enter.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
+8. **Save Game** — Save progress to `savegame.json`.
+9. **Load Game** — Replace your current progress with a saved game.
+
+Saves are manual and use one slot in the directory where you run the game. Saving over an existing file and loading over current progress both require confirmation. Achievements appear in the status screen and are saved with your progress.
+
+Basic attacks have a 10% chance to critically hit, applying a random 50–80% damage bonus. Damage is rounded to whole points, with at least one extra point on a critical hit; this can make the displayed percentage larger for very small attacks.
 
 ## Story and Companion Updates
 

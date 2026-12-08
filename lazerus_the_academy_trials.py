@@ -79,15 +79,19 @@ def hit_flash(amount, target="enemy"):
 
 
 def spell_cast_effect(spell):
-    frames = (["  .  🔥", " . 🔥 .", "🔥 🔥 🔥"] if spell.startswith("Fireball") or spell == "Searing Rune" else
-              ["  ❄", " ❄ ❄", "❄ ❄ ❄"] if spell.startswith("Ice Shard") else
-              ["⚡", "⚡ ⚡", "⚡ ⚡ ⚡"] if spell.startswith("Spark") or spell == "Mana Leech" else [])
-    for frame in frames:
+    icon = SPELL_DATA[spell][2]
+    for frame in ("✨", f" → {icon}", " → 💥"):
         print(frame, end="", flush=True)
         time.sleep(0.08)
-        print("\r", end="")
-    if frames:
-        print()
+    print()
+
+
+def boss_warning():
+    print("\n⚠️ BOSS APPROACHING", end="", flush=True)
+    time.sleep(0.15)
+    print(" ...", end="", flush=True)
+    time.sleep(0.15)
+    print(" ⚠️", flush=True)
 
 
 def closing_credits():
@@ -115,11 +119,12 @@ def compact_closing_credits():
 
 
 def enable_compact_mode():
-    global slow_print, animate_resource, hit_flash, spell_cast_effect, make_bar, closing_credits
+    global slow_print, animate_resource, hit_flash, spell_cast_effect, boss_warning, make_bar, closing_credits
     slow_print = compact_print
     animate_resource = compact_resource
     hit_flash = lambda amount, target="enemy": None
     spell_cast_effect = lambda spell: None
+    boss_warning = lambda: None
     make_bar = compact_bar
     closing_credits = compact_closing_credits
 
@@ -771,6 +776,7 @@ def boss_battle():
     global bosses_defeated
     boss = next_boss_details()
     lazerus_banter(LAZERUS_BOSS_BANTER)
+    boss_warning()
     slow_print(f"\n💀 Boss {boss['number']}/15: {boss['name']} emerges!")
     slow_print(f"HP: {boss['hp']} | Attack: {boss['atk']} | Reward: {boss['reward']} EXP and gems")
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")

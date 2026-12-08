@@ -66,8 +66,8 @@ available. On a mobile Python app, open and run
 
 The game asks which display mode to use:
 
-- **Standard** — animated text and full-size status bars
-- **Compact** — mobile-friendly wrapped text, shorter status bars, and reduced animation
+- **Standard** — animated text, spell effects, boss warnings, and full-size status bars
+- **Compact** — mobile-friendly wrapped text and shorter status bars; spell and boss animations are skipped
 
 ## How to Play
 

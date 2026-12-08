@@ -496,6 +496,7 @@ def random_encounter():
     if random.random() < 0.5:
         return battle(random.choice(MONSTERS))
     slow_print("The hallway is quiet… for now.")
+    slow_print('Lazerus glances down the corridor. “A quiet hallway. Good. My robes and I have had enough near-death experiences for one day.”')
     return "safe"
 
 
@@ -692,7 +693,11 @@ def main_hall():
             shop()
             continue
         elif choice == "3":
+            known_spells = set(mage.spells)
             lessons()
+            learned = [spell for spell in mage.spells if spell not in known_spells]
+            if learned:
+                slow_print(f'Lazerus watches you practice {learned[-1]}. “A new spell. Excellent. I’ll try not to stand in front of it.”')
             continue
         elif choice == "4":
             result = boss_battle()

@@ -1,6 +1,6 @@
 # Lazerus: The Academy Trials
 
-**Lazerus: The Academy Trials** is a text-based Python adventure about an apprentice mage caught in the schemes of a dead warlock. Explore the Academy, battle monsters and 15 campaign bosses, develop powerful spells, collect gems and equipment, and decide what Lazerus wants after getting a second chance at life.
+**Lazerus: The Academy Trials** is a text-based Python adventure about an apprentice mage caught in the schemes of a dead warlock. Explore the Academy, battle monsters and 15 campaign bosses, develop your spells and character, and shape the ending of Lazerus's story.
 
 ## Features
 
@@ -12,6 +12,7 @@
 - Leveling, EXP, gems, HP, and mana progression
 - A branching Lazerus story arc with companion choices and multiple campaign endings
 - Rebranded title, opening sequence, dialogue, and closing credits
+- Choice of Standard or Compact display mode when starting the game
 
 ## Requirements
 
@@ -22,13 +23,20 @@ No third-party packages are required.
 
 ## How to Run
 
-Clone the repository, enter it, and start the playable file:
+Clone the repository, enter it, and start the launcher:
 
 ```bash
 git clone https://github.com/Bellatrix-Games/Loop_mage_academy.git
 cd Loop_mage_academy
 python loop_mage_academy.py
 ```
+
+The launcher asks which display mode to use:
+
+- **Standard** — animated text and full-size status bars
+- **Compact** — mobile-friendly wrapped text, shorter status bars, and reduced animation
+
+You can also run `python lazerus_the_academy_trials.py` directly; this starts Standard presentation without the display-mode menu.
 
 ## How to Play
 
@@ -44,9 +52,9 @@ Enter the number for the menu option you want and press Enter.
 
 ## Story and Companion Updates
 
-Lazerus now joins the game as a returning dead warlock with a personal motivation: uncovering the truth behind the soul vat that brought him back. His dialogue evolves across the campaign, especially before major boss fights and after milestone victories.
+Lazerus now joins the game as a returning dead warlock with a personal motivation: uncovering the truth behind the soul vat that brought him back. His dialogue evolves across the campaign, especially after key boss battles.
 
-Players can respond to key questions with choices that encourage, tease, or challenge Lazerus. At the end of the campaign, Lazerus offers three paths: accept a second chance, seek the truth and pursue reckoning, or return to the soul vat and allow the unfinished part of himself to rest.
+Players can respond to key questions with choices that encourage, tease, or challenge Lazerus. At the end of the campaign, Lazerus offers three paths: accept a second chance, seek the truth and pursue it, or demand control over his fate.
 
 ## Recent Updates
 
@@ -58,7 +66,12 @@ Players can respond to key questions with choices that encourage, tease, or chal
 - Added a final campaign-ending choice sequence with three outcomes.
 - Added the option to continue into Endless Ascendant Mode after the selected ending.
 - Updated the credits and title presentation.
-- Kept `loop_mage_academy.py` as the single playable Python file.
+- Kept `loop_mage_academy.py` as the playable launcher and `lazerus_the_academy_trials.py` as the game module.
+- Added startup display choices for **Standard** and **Compact** modes.
+- Added mobile-friendly text wrapping and shorter resource bars in Compact mode.
+- Preserved the full closing credits in both display modes, with configurable Compact-mode delays.
+- Fixed Compact mode status-bar handling so it uses the original bar renderer safely without recursion.
+- Added display-mode smoke tests for startup selection, compact bars, text wrapping, and credits.
 
 ## Credits
 

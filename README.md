@@ -1,6 +1,23 @@
 # Lazerus: The Academy Trials
 
-**Lazerus: The Academy Trials** is a text-based Python adventure about a returning warlock and his apprentice. Explore the Academy, battle monsters and 15 campaign bosses, develop your spells and character, and help Lazerus cheat death and pursue his vengeance.
+## Download the Game
+
+**[Download the game from the main branch (ZIP)](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)**
+
+Extract the ZIP and follow the [Download and Play](#download-and-play)
+instructions below. Other branches are for development and may contain
+unfinished changes.
+
+## About the Game
+
+**Lazerus: The Academy Trials** is a text-based RPG where you play as the
+apprentice of Lazerus, a warlock who has returned from death. Explore the
+Academy, learn and upgrade spells, fight monsters, and face 15 campaign bosses
+as Lazerus seeks vengeance. After the campaign, you can continue into the
+optional Endless Ascendant Mode.
+
+Play by choosing numbered options in a terminal; no graphics or third-party
+Python packages are required.
 
 ## Features
 
@@ -10,7 +27,9 @@
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
-- Save/load, achievement tracking, and a 10% critical-hit chance on basic attacks
+- A manual save slot and a separate boss-victory autosave
+- Achievements, critical hits, and combat recaps
+- An optional tutorial and adjustable animation speed
 - Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
@@ -24,20 +43,38 @@ The Academy's roaming monsters include the Grimoire Gremlin, Soul-Vat Skeleton, 
 
 No third-party packages are required.
 
-## How to Run
+## Download and Play
 
-Clone the repository, enter it, and start the game:
+There are no packaged releases yet. Download the source code and run it with
+Python:
+
+1. [Download the repository as a ZIP](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)
+   and extract it, or clone it with Git:
+
+   ```bash
+   git clone https://github.com/Bellatrix-Games/lazerus_the_academy_trials.git
+   ```
+
+2. Open a terminal in the extracted or cloned folder.
+3. Run:
 
 ```bash
-git clone https://github.com/Bellatrix-Games/Loop_mage_academy.git
-cd Loop_mage_academy
-python lazerus_the_academy_trials.py
+python3 lazerus_the_academy_trials.py
 ```
+
+On Windows, use `py lazerus_the_academy_trials.py` if `python3` is not
+available. On a mobile Python app, open and run
+`lazerus_the_academy_trials.py` from the extracted folder.
 
 The game asks which display mode to use:
 
-- **Standard** — animated text and full-size status bars
-- **Compact** — mobile-friendly wrapped text, shorter status bars, and reduced animation
+- **Standard** — animated text, spell effects, boss warnings, and full-size status bars;
+  choose normal, fast, or instant animation speed
+- **Compact** — mobile-friendly wrapped text and shorter status bars; spell and boss animations are skipped
+
+After naming your apprentice, you can choose to view or skip a quick tutorial.
+Combat recaps show damage dealt, rewards, and achievements earned during the battle.
+Damage is capped at the enemy's remaining HP, including damage from burn and reflected attacks.
 
 ## How to Play
 
@@ -50,17 +87,79 @@ Enter the number for the menu option you want and press Enter.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
-8. **Save Game** — Save progress to `savegame.json`.
-9. **Load Game** — Replace your current progress with a saved game.
+8. **Save Game** — Save current progress in the manual slot.
+9. **Load Game** — Replace current progress with a manual or boss autosave.
 
-Saves are manual and use one slot in the directory where you run the game. Saving over an existing file and loading over current progress both require confirmation. Achievements appear in the status screen and are saved with your progress.
+Manual saving is available in the main hall, not during battles. The manual
+save is stored as `lazerus_save.json` in the directory where you run the game;
+saving again overwrites it after confirmation. Boss victories also save to
+`lazerus_autosave.json`, without changing the manual slot. Choose **Load Game**
+in the main hall to restore either slot; if only the autosave exists, it is
+selected automatically. Quitting or losing a battle does not autosave.
 
-Basic attacks have a 10% chance to critically hit, applying a random 50–80% damage bonus. Damage is rounded to whole points, with at least one extra point on a critical hit; this can make the displayed percentage larger for very small attacks.
-Your first critical hit unlocks an achievement and earns a sarcastic comment from Lazerus; he may comment on later critical hits too.
+The final boss is autosaved before the Endless Mode prompt. Loading that save
+offers the choice again. Achievements are saved with progress; older game saves
+remain compatible. Basic attacks have a 10% critical-hit chance with a random
+50–80% bonus, rounded to whole damage with at least one extra point. Lazerus
+reacts to the first critical hit and occasionally to later ones.
+
+## Discord Boss Roles
+
+If your Discord server runs the Lazerus boss bot, save your game and use
+`/claim-boss-roles` there to upload your manual or boss autosave JSON file. You'll receive one
+server role for each campaign boss defeated, including earlier bosses you
+haven't claimed yet. The final-boss autosave can be used immediately after winning.
+
+These are Discord **server roles**, not profile badges. Saves are editable, so
+roles are for fun rather than verified proof of victory. Your uploaded save is
+shared with Discord and the bot operator; the bot does not store it.
+
+<details>
+<summary>Set up the self-hosted Discord bot</summary>
+
+The game itself still needs no extra packages. To run the optional bot:
+
+1. Create a bot application in the [Discord Developer Portal](https://discord.com/developers/applications).
+   Invite it to your server with the `bot` and `applications.commands` scopes
+   and **Manage Roles** permission. Never share or commit its bot token.
+2. Enable Discord's Developer Mode and copy your server ID. In Server Settings,
+   place the bot's role above the boss roles it will create. Keep the bot
+   online whenever players need to claim roles.
+3. From the game folder, install the bot dependency and start it (use a
+   virtual environment if preferred):
+
+   ```bash
+   python3 -m pip install -r discord_bot/requirements.txt
+   export DISCORD_BOT_TOKEN="your-bot-token"
+   export DISCORD_GUILD_ID="your-server-id"
+   python3 -m discord_bot.boss_roles
+   ```
+
+   On Windows PowerShell, use `py` instead of `python3`, and set the variables
+   with `$env:DISCORD_BOT_TOKEN = "your-bot-token"` and
+   `$env:DISCORD_GUILD_ID = "your-server-id"`.
+4. A server manager runs `/setup-boss-roles` once. The bot creates 15 roles
+   without permissions; check that its role is above them. Players can then
+   use `/claim-boss-roles` with their latest save.
+
+The bot serves one server per configuration. Keep `discord_boss_roles.json`
+in the game folder across restarts: it records the server and role IDs, not
+player saves. If a role is deleted, run `/setup-boss-roles` again to recreate
+it. Do not delete the configuration file while the roles still exist, or
+setup will create duplicates. Existing roles are never removed when a player
+uploads an older save.
+
+</details>
+
+## Spell Progression
+
+The shop increases a damage spell's range by 1 for 12 gems. Classroom training increases the damage of a Fireball or Ice Shard family by 1 per level, with the price increasing as it levels up. When you learn the next spell tier, it replaces the previous spell and retains its shop upgrades and family training; the classroom previews the resulting damage and mana cost.
+
+Each defeated hallway monster has a 1% chance to drop an old spellbook until you find one. Keep it until you have learned Fireball or Ice Shard, then use it in the classroom for one free training level in a family of your choice. The book is consumed, and no more drop during that playthrough. Paid training after that costs the normal price for the new level. The book and its use are saved with your progress.
 
 ## Story and Companion Updates
 
-Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by the final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
+Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by **The Celestial Devourer**, the Academy's final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
 
 ## Updates Coming Soon
 
@@ -74,7 +173,10 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
-- Added save/load, achievements, and critical hits with Lazerus's reactions.
+- Added achievements, critical hits, combat recaps, a boss autosave, an optional
+  tutorial, and animation speed choices.
+- Added carried-over bonus previews and a rare spellbook for one free family training level.
+- Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.
 - Added Lazerus's introduction, robe-related origin story, and companion banter.
 - Added dialogue during exploration, lessons, victories, and boss milestones.

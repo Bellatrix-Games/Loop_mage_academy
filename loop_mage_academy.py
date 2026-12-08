@@ -20,6 +20,32 @@ def ask(prompt):
     return input(" > ").strip()
 
 
+def choose_companion_response(prompt):
+    global companion_tone
+    slow_print(prompt)
+    slow_print("1. Encourage Lazerus to seek the truth.")
+    slow_print("2. Tease him about his robes.")
+    slow_print("3. Challenge him to question his revenge.")
+
+    while True:
+        choice = ask("Choose 1, 2, or 3")
+        if choice in ("1", "2", "3"):
+            companion_tone = {
+                "1": "encourage",
+                "2": "tease",
+                "3": "challenge",
+            }[choice]
+            break
+        slow_print("Please choose 1, 2, or 3.")
+
+    responses = {
+        "encourage": "Lazerus: “You make it difficult to stay gloomy. Don’t make a habit of it.”",
+        "tease": "Lazerus: “Mock the dead if you must. At least I can’t blush.”",
+        "challenge": "Lazerus: “You may be right. I reserve the right to complain while considering it.”",
+    }
+    slow_print(responses[companion_tone])
+
+
 def make_bar(current, maximum, size=10, filled="█", empty="░"):
     if maximum <= 0:
         return empty * size
@@ -613,6 +639,17 @@ def show_status():
 def boss_battle():
     global bosses_defeated
     boss = next_boss_details()
+    number = boss["number"]
+    if number == 1:
+        slow_print('Lazerus: “Shadow Lord. One step closer to the one who left that soul vat lying around.”')
+    elif number == 5:
+        slow_print('Lazerus: “I keep telling myself this is about vengeance. Some days I’m not sure that’s the whole truth.”')
+    elif number == 8:
+        slow_print('Lazerus catches his robe on a pillar. “This is why I have trust issues.”')
+    elif number == 11:
+        slow_print('Lazerus: “What if the final boss never meant for me to die?”')
+    elif number == 15:
+        slow_print('Lazerus ties the dangerous hem into a knot. “No more tripping. No more pretending I know what I’ll do when I see them.”')
     slow_print(f"\n💀 Boss {boss['number']}/15: {boss['name']} emerges!")
     slow_print(f"HP: {boss['hp']} | Attack: {boss['atk']} | Reward: {boss['reward']} EXP and gems")
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")
@@ -622,6 +659,14 @@ def boss_battle():
     if result != "victory":
         return result
     bosses_defeated += 1
+    if bosses_defeated == 4:
+        choose_companion_response("Lazerus hesitates. “Am I chasing vengeance—or the truth I never asked for?”")
+    elif bosses_defeated == 8:
+        slow_print('Lazerus: “Maybe surviving the vat means I got another chance—not that I’m owed revenge.”')
+    elif bosses_defeated == 11:
+        choose_companion_response("Lazerus asks whether you think the final boss deliberately left him to die.")
+    elif bosses_defeated == 14:
+        slow_print('Lazerus: “Tomorrow, I face the one I blamed for my death. I’m glad I won’t face them alone.”')
     if bosses_defeated == len(BOSS_NAMES):
         slow_print("\n🏆 The Celestial Devourer, the mightiest of the Academy's bosses, has fallen!")
         slow_print("\n🎉 You have conquered the Academy Trial!")

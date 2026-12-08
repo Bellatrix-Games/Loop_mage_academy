@@ -16,6 +16,7 @@ ACHIEVEMENTS = {
     "first_monster": "First Monster Defeated",
     "first_boss": "First Boss Defeated",
     "campaign_complete": "Academy Trial Conquered",
+    "first_critical": "A Critical First",
 }
 
 
@@ -189,6 +190,11 @@ LAZERUS_VICTORY_BANTER = (
 LAZERUS_BOSS_BANTER = (
     "A boss. Do try not to end up in a vat of souls.",
     "That's one of the soup chef's lieutenants. Show no mercy.",
+)
+LAZERUS_CRITICAL_BANTER = (
+    "Oh, splendid. You manage a strike like that in your first life, and I spent mine tripping over my robes.",
+    "A perfect hit? How lovely for you. In my day, the only thing I struck was the bottom of a soul vat.",
+    "Clearly death wasted its time on me. The apprentice gets the glorious blow, and I got the soup chef's vat.",
 )
 
 
@@ -533,6 +539,10 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
                 rounded = int(boosted)
                 damage = max(damage + 1, rounded + (random.random() < boosted - rounded))
                 slow_print(f"💥 Critical hit! You strike for {damage} damage!")
+                first_critical = not achievements["first_critical"]
+                unlock("first_critical")
+                if first_critical or random.random() < 0.25:
+                    lazerus_banter(LAZERUS_CRITICAL_BANTER)
             else:
                 slow_print(f"You strike for {damage} damage!")
             enemy_hp -= damage
@@ -869,7 +879,8 @@ def validate_save(state):
             and all(nonnegative_integer(value) for value in training.values()),
             "Invalid spell training.")
     saved_achievements = state.get("achievements")
-    require(isinstance(saved_achievements, dict) and set(saved_achievements) == set(ACHIEVEMENTS)
+    require(isinstance(saved_achievements, dict)
+            and set(saved_achievements) in (set(ACHIEVEMENTS), set(ACHIEVEMENTS) - {"first_critical"})
             and all(type(value) is bool for value in saved_achievements.values()),
             "Invalid achievements.")
 
@@ -897,7 +908,7 @@ def load_game(path=SAVE_FILE):
     spell_training.clear()
     spell_training.update(state["spell_training"])
     achievements.clear()
-    achievements.update(state["achievements"])
+    achievements.update({key: state["achievements"].get(key, False) for key in ACHIEVEMENTS})
     slow_print(f"Game loaded from {path}.")
     return True
 

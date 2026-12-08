@@ -56,6 +56,7 @@ Enter the number for the menu option you want and press Enter.
 Saves are manual and use one slot in the directory where you run the game. Saving over an existing file and loading over current progress both require confirmation. Achievements appear in the status screen and are saved with your progress.
 
 Basic attacks have a 10% chance to critically hit, applying a random 50–80% damage bonus. Damage is rounded to whole points, with at least one extra point on a critical hit; this can make the displayed percentage larger for very small attacks.
+Your first critical hit unlocks an achievement and earns a sarcastic comment from Lazerus; he may comment on later critical hits too.
 
 ## Story and Companion Updates
 

@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,73 @@ class GameplayTests(BaseGameTest):
             self.assertTrue(game.offer_endless_mode())
         self.assertTrue(game.endless_mode)
         self.assertIn("Please answer yes or no", self.output.getvalue())
+
+    def test_classroom_previews_carried_bonuses_and_cost(self):
+        game.mage.spells = ["Spark", "Fireball"]
+        game.spell_upgrades["Fireball"] = {"low": 2, "high": 2}
+        game.spell_training["Fireball"] = 1
+        game.player["gems"] = 14
+        with patch.object(game, "ask", side_effect=["1", "10"]), \
+             patch.object(game, "slow_print", print):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("Fireball II (14 gems) — Deal 10-14 damage (Level 2) — costs 5 mana", output)
+        self.assertIn("replaces Fireball; carries shop bonus +2/+2 and family training +1", output)
+        self.assertIn("Deal 10-14 damage", game.describe_spell("Fireball II"))
+        with patch.object(game.random, "randint", side_effect=lambda low, high: low):
+            self.assertEqual(game.cast_spell("Fireball II")[1], 10)
+
+    def test_spellbook_drops_only_on_hallway_victory_at_one_percent(self):
+        game.mage.spells = ["Spark"]
+        for roll, expected in ((0.01, "unfound"), (0.0099, "held")):
+            with patch.object(game, "ask", side_effect=["1", "1", "1", "1"]), \
+                 patch.object(game.random, "randint", return_value=4), \
+                 patch.object(game.random, "random", side_effect=[0, roll]), \
+                 patch.object(game.random, "choice", side_effect=lambda items: items[0]):
+                self.assertEqual(game.random_encounter(), "victory")
+            self.assertEqual(game.spellbook_state, expected)
+        with patch.object(game.random, "random") as roll:
+            game.award_victory(game.MONSTERS[0], spellbook_drop=True)
+            roll.assert_not_called()
+        self.assertEqual(game.spellbook_state, "held")
+        with patch.object(game, "ask", side_effect=["1", "1"]), \
+             patch.object(game.random, "randint", return_value=4), \
+             patch.object(game.random, "random", return_value=0) as roll:
+            self.assertEqual(game.battle({"name": "Boss", "hp": 1, "atk": 1, "reward": 1}, can_flee=False), "victory")
+            roll.assert_not_called()
+        game.spellbook_state = "unfound"
+        with patch.object(game, "ask", return_value="4"), \
+             patch.object(game.random, "random") as roll:
+            self.assertEqual(game.battle(game.MONSTERS[0], spellbook_drop=True), "fled")
+            roll.assert_not_called()
+        self.assertEqual(game.spellbook_state, "unfound")
+
+    def test_spellbook_requires_family_and_can_train_either_once(self):
+        game.spellbook_state = "held"
+        with patch.object(game, "ask", return_value="9"), patch.object(game, "slow_print", print):
+            game.lessons()
+        self.assertIn("after you learn Fireball or Ice Shard", self.output.getvalue())
+        self.assertEqual(game.spellbook_state, "held")
+        game.mage.spells = ["Spark", "Fireball", "Ice Shard"]
+        game.spell_training["Ice Shard"] = 2
+        game.player["gems"] = 0
+        def choose(prompt):
+            lines = self.output.getvalue().splitlines()
+            options = [line for line in lines if re.match(r"\d+\. Use spellbook: train Ice Shard", line)]
+            if options and game.spellbook_state == "held":
+                return options[-1].split(".")[0]
+            return [line for line in lines if re.match(r"\d+\. Leave classroom", line)][-1].split(".")[0]
+        with patch.object(game, "ask", side_effect=choose), patch.object(game, "slow_print", print):
+            game.lessons()
+        self.assertEqual(game.spellbook_state, "used")
+        self.assertEqual(game.spell_training["Ice Shard"], 3)
+        self.assertEqual(game.spell_training["Fireball"], 0)
+        self.assertEqual(game.player["gems"], 0)
+        with patch.object(game.random, "random") as roll:
+            game.award_victory(game.MONSTERS[0], spellbook_drop=True)
+            roll.assert_not_called()
+        self.assertEqual(game.spellbook_state, "used")
+        self.assertIn("Train Ice Shard (20 gems)", self.output.getvalue())
 
 
 class SaveTests(BaseGameTest):
@@ -177,6 +245,37 @@ class SaveTests(BaseGameTest):
             game.main_hall()
         self.assertEqual(game.player["gems"], 20)
         self.assertIn("Game loaded", self.output.getvalue())
+
+    def test_spellbook_state_round_trips_and_old_saves_migrate(self):
+        for state in ("held", "used"):
+            game.spellbook_state = state
+            with patch.object(game, "ask", return_value="yes"):
+                game.save_game()
+                game.reset_game()
+                game.load_game()
+            self.assertEqual(game.spellbook_state, state)
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        data["version"] = 1
+        del data["spellbook_state"]
+        with open(self.save_path, "w", encoding="utf-8") as save:
+            json.dump(data, save)
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.spellbook_state, "unfound")
+
+    def test_invalid_spellbook_save_is_rejected(self):
+        game.save_game()
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        data["spellbook_state"] = "invalid"
+        with open(self.save_path, "w", encoding="utf-8") as save:
+            json.dump(data, save)
+        game.player["name"] = "Current"
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.player["name"], "Current")
+        self.assertIn("Invalid spellbook state", " ".join(self.output.getvalue().split()))
 
 
 if __name__ == "__main__":

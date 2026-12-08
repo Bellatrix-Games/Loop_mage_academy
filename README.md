@@ -55,6 +55,12 @@ Enter the number for the menu option you want and press Enter.
 
 Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
 
+## Spell Progression
+
+The shop increases a damage spell's range by 1 for 12 gems. Classroom training increases the damage of a Fireball or Ice Shard family by 1 per level, with the price increasing as it levels up. When you learn the next spell tier, it replaces the previous spell and retains its shop upgrades and family training; the classroom previews the resulting damage and mana cost.
+
+Each defeated hallway monster has a 1% chance to drop an old spellbook until you find one. Keep it until you have learned Fireball or Ice Shard, then use it in the classroom for one free training level in a family of your choice. The book is consumed, and no more drop during that playthrough. Paid training after that costs the normal price for the new level. The book and its use are saved with your progress.
+
 ## Story and Companion Updates
 
 Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by **The Celestial Devourer**, the Academy's final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
@@ -72,6 +78,7 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
+- Added carried-over bonus previews and a rare spellbook for one free family training level.
 - Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.
 - Added Lazerus's introduction, robe-related origin story, and companion banter.

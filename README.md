@@ -10,6 +10,7 @@
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
+- One manual save slot for campaign and Endless Mode progress
 - Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
@@ -28,8 +29,8 @@ No third-party packages are required.
 Clone the repository, enter it, and start the game:
 
 ```bash
-git clone https://github.com/Bellatrix-Games/Loop_mage_academy.git
-cd Loop_mage_academy
+git clone https://github.com/Bellatrix-Games/lazerus_the_academy_trials.git
+cd lazerus_the_academy_trials
 python lazerus_the_academy_trials.py
 ```
 
@@ -49,6 +50,10 @@ Enter the number for the menu option you want and press Enter.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
+8. **Save Game** — Save current progress in the single save slot.
+9. **Load Game** — Replace current progress with the saved game.
+
+Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
 
 ## Story and Companion Updates
 
@@ -58,7 +63,7 @@ Lazerus is a warlock who died after tripping over his robes and falling into a v
 
 These are planned targets, not guaranteed release dates. Updates will be reviewed before being added to the game.
 
-- **December 21, 2026:** Save/load, achievements, and critical hits with Lazerus's reactions.
+- **December 21, 2026:** Achievements and critical hits with Lazerus's reactions.
 - **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
 - **January 18, 2027:** Equipment slots, items, and rare boss drops.
 - **February 1, 2027:** Quests with progress tracking and rewards.
@@ -67,6 +72,7 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
+- Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.
 - Added Lazerus's introduction, robe-related origin story, and companion banter.
 - Added dialogue during exploration, lessons, victories, and boss milestones.

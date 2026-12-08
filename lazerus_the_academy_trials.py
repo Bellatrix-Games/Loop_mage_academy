@@ -1,4 +1,7 @@
+import json
+import os
 import random
+import tempfile
 import textwrap
 import time
 
@@ -7,6 +10,7 @@ GAME_NAME = "Lazerus: The Academy Trials"
 COMPACT_TEXT_WIDTH = 40
 COMPACT_BAR_SIZE = 6
 COMPACT_CREDIT_PAUSE = 0.0
+SAVE_FILE = "lazerus_save.json"
 
 
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
@@ -262,6 +266,11 @@ SPELL_DATA = {
     "Reflect": (0, 0, "", 5), "Dodge": (0, 0, "", 2),
     "Minor Mend": (0, 0, "💚", 3), "Greater Restore": (0, 0, "💚", 5),
 }
+SCROLL_DATA = {
+    "Scroll of Flames": (6, 10, "🔥"),
+    "Scroll of Frost": (5, 8, "❄️"),
+    "Scroll of Thunder": (7, 12, "⚡"),
+}
 DAMAGE_SPELLS = tuple(spell for spell, data in SPELL_DATA.items() if data[1] > 0)
 spell_upgrades = {spell: {"low": 0, "high": 0} for spell in DAMAGE_SPELLS}
 spell_training = {"Fireball": 0, "Ice Shard": 0}
@@ -279,6 +288,9 @@ def describe_spell(spell):
     if spell not in SPELL_DATA:
         return "Unknown spell"
     low, high, _icon, cost = SPELL_DATA[spell]
+    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
+    low += upgrade["low"]
+    high += upgrade["high"]
     special = {
         "Reflect": f"Reflect the next enemy attack — costs {cost} mana",
         "Dodge": f"Dodge the next enemy attack — costs {cost} mana",
@@ -289,9 +301,6 @@ def describe_spell(spell):
     }
     if spell in special:
         return special[spell]
-    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
-    low += upgrade["low"]
-    high += upgrade["high"]
     family = spell_family(spell)
     if family:
         low += spell_training[family]
@@ -300,7 +309,7 @@ def describe_spell(spell):
     return f"Deal {low}-{high} damage — costs {cost} mana"
 
 
-def cast_spell(spell):
+def cast_spell(spell, chilled=False):
     if spell not in SPELL_DATA:
         slow_print("Unknown spell.")
         return None
@@ -344,6 +353,8 @@ def cast_spell(spell):
         high += spell_training[family]
 
     damage = random.randint(low, high)
+    if chilled:
+        damage = max(1, damage // 2)
     if spell == "Mana Leech":
         effect = "mana_leech"
     elif spell == "Searing Rune":
@@ -370,7 +381,7 @@ def add_scroll(name):
     slow_print(f"You received a scroll: {name}!")
 
 
-def use_item():
+def use_item(chilled=False):
     inventory = player["inventory"]
     if inventory["potions"] == 0 and not inventory["scrolls"]:
         slow_print("You have no items to use!")
@@ -405,12 +416,13 @@ def use_item():
             slow_print("Invalid scroll.")
             return None
         scroll = inventory["scrolls"].pop(int(selected) - 1)
-        data = {"Scroll of Flames": (6, 10, "🔥"), "Scroll of Frost": (5, 8, "❄️"), "Scroll of Thunder": (7, 12, "⚡")}
-        if scroll not in data:
+        if scroll not in SCROLL_DATA:
             slow_print("The scroll fizzles… nothing happens.")
             return "used"
-        low, high, icon = data[scroll]
+        low, high, icon = SCROLL_DATA[scroll]
         damage = random.randint(low, high)
+        if chilled:
+            damage = max(1, damage // 2)
         slow_print(f"The {scroll} erupts! {icon} It deals {damage} damage!")
         return ("damage", damage, None)
     slow_print("Invalid choice.")
@@ -460,14 +472,13 @@ def boss_attack(enemy):
 def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
     slow_print(f"\nA {enemy['name']} appears!")
     enemy_hp = enemy["hp"]
-    enemy_burn_turns = enemy_frozen_turns = 0
+    enemy_burn_turns = enemy_burn_damage = enemy_frozen_turns = 0
     reflect_active = dodge_active = phase_two = False
     mage.burn_turns = mage.frozen_turns = 0
 
     while enemy_hp > 0 and mage.hp > 0:
         chilled = mage.frozen_turns > 0
         if chilled:
-            mage.frozen_turns -= 1
             slow_print("❄️ You are chilled; your next action deals half damage.")
         print(f"\nHP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
         print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
@@ -492,7 +503,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
             if not 1 <= selected <= len(mage.spells):
                 slow_print("Invalid spell.")
                 continue
-            result = cast_spell(mage.spells[selected - 1])
+            result = cast_spell(mage.spells[selected - 1], chilled)
             if result is None:
                 turn_used = False
             elif result == "reflect":
@@ -501,8 +512,6 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
                 dodge_active = True
             elif isinstance(result, tuple) and result[0] == "damage":
                 damage, effect = result[1], result[2]
-                if chilled:
-                    damage = max(1, damage // 2)
                 enemy_hp -= damage
                 hit_flash(damage)
         elif action == "2":
@@ -514,11 +523,11 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
             enemy_hp -= damage
             hit_flash(damage)
         elif action == "3":
-            result = use_item()
+            result = use_item(chilled)
             if result is None:
                 turn_used = False
             elif isinstance(result, tuple) and result[0] == "damage":
-                damage = max(1, result[1] // 2) if chilled else result[1]
+                damage = result[1]
                 enemy_hp -= damage
                 hit_flash(damage)
         elif action == "4" and can_flee:
@@ -529,12 +538,16 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
             continue
         if not turn_used:
             continue
+        if chilled:
+            mage.frozen_turns -= 1
 
         if effect == "burn" and enemy_hp > 0:
-            enemy_burn_turns = max(enemy_burn_turns, 3)
+            enemy_burn_turns = 3
+            enemy_burn_damage = 2
             slow_print("🔥 The enemy is burning for 3 turns!")
         elif effect == "searing_rune" and enemy_hp > 0:
-            enemy_burn_turns = max(enemy_burn_turns, 2)
+            enemy_burn_turns = 2
+            enemy_burn_damage = 1
             slow_print("🔥 Searing Rune ignites the enemy for 2 turns!")
         elif effect == "freeze" and enemy_hp > 0:
             enemy_frozen_turns = max(enemy_frozen_turns, 1)
@@ -543,10 +556,10 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2)):
             award_victory(enemy)
             return "victory"
         if enemy_burn_turns:
-            enemy_hp -= 1 if effect == "searing_rune" else 2
+            enemy_hp -= enemy_burn_damage
             enemy_burn_turns -= 1
-            slow_print(f"🔥 Burning deals 1 damage. {enemy['name']} HP: {max(0, enemy_hp)}" if effect == "searing_rune" else f"🔥 Burning deals 2 damage. {enemy['name']} HP: {max(0, enemy_hp)}")
-            hit_flash(1 if effect == "searing_rune" else 2)
+            slow_print(f"🔥 Burning deals {enemy_burn_damage} damage. {enemy['name']} HP: {max(0, enemy_hp)}")
+            hit_flash(enemy_burn_damage)
             if enemy_hp <= 0:
                 award_victory(enemy)
                 return "victory"
@@ -694,6 +707,10 @@ def lessons():
         elif spell == "Greater Restore":
             replacement = "Minor Mend"
         if replacement and replacement in mage.spells:
+            if replacement in spell_upgrades and spell in spell_upgrades:
+                for bound in ("low", "high"):
+                    spell_upgrades[spell][bound] += spell_upgrades[replacement][bound]
+                    spell_upgrades[replacement][bound] = 0
             mage.spells[mage.spells.index(replacement)] = spell
         else:
             mage.spells.append(spell)
@@ -760,6 +777,115 @@ def reset_game():
         spell_training[family] = 0
 
 
+def save_game():
+    if os.path.exists(SAVE_FILE) and not ask_yes_no("Overwrite the existing save? (yes/no)"):
+        slow_print("Save cancelled.")
+        return
+    data = {
+        "version": 1,
+        "player": player,
+        "mage": {
+            "level": mage.level, "exp": mage.exp, "exp_to_next_level": mage.exp_to_next_level,
+            "max_hp": mage.max_hp, "hp": mage.hp, "max_mana": mage.max_mana, "mana": mage.mana,
+            "spells": mage.spells,
+        },
+        "bosses_defeated": bosses_defeated,
+        "endless_mode": endless_mode,
+        "spell_upgrades": spell_upgrades,
+        "spell_training": spell_training,
+    }
+    temporary_path = None
+    try:
+        directory = os.path.dirname(os.path.abspath(SAVE_FILE))
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as save:
+            temporary_path = save.name
+            json.dump(data, save, ensure_ascii=False, indent=2)
+            save.write("\n")
+        os.replace(temporary_path, SAVE_FILE)
+        temporary_path = None
+        slow_print(f"Game saved to {SAVE_FILE}.")
+    except OSError as error:
+        slow_print(f"Could not save game: {error}")
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError as error:
+                slow_print(f"Could not remove temporary save file {temporary_path}: {error}")
+
+
+def validate_save(data):
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    def nonnegative(value):
+        return type(value) is int and value >= 0
+
+    require(isinstance(data, dict) and type(data.get("version")) is int and data["version"] == 1,
+            "Unsupported or missing save version.")
+    saved_player = data.get("player")
+    saved_mage = data.get("mage")
+    upgrades = data.get("spell_upgrades")
+    training = data.get("spell_training")
+    require(isinstance(saved_player, dict) and isinstance(saved_mage, dict), "Missing player or mage data.")
+    inventory = saved_player.get("inventory")
+    require(isinstance(saved_player.get("name"), str) and nonnegative(saved_player.get("gems")),
+            "Invalid player data.")
+    require(isinstance(inventory, dict) and nonnegative(inventory.get("potions")), "Invalid inventory.")
+    scrolls = inventory.get("scrolls")
+    require(isinstance(scrolls, list) and all(isinstance(s, str) and s in SCROLL_DATA for s in scrolls),
+            "Invalid scrolls.")
+    for field in ("level", "exp", "exp_to_next_level", "max_hp", "hp", "max_mana", "mana"):
+        require(nonnegative(saved_mage.get(field)), f"Invalid {field}.")
+    require(saved_mage["level"] >= 1 and saved_mage["exp_to_next_level"] == saved_mage["level"] * 10
+            and saved_mage["exp"] < saved_mage["exp_to_next_level"], "Invalid level or experience.")
+    require(saved_mage["max_hp"] > 0 and 0 < saved_mage["hp"] <= saved_mage["max_hp"]
+            and saved_mage["max_mana"] > 0 and saved_mage["mana"] <= saved_mage["max_mana"],
+            "Invalid HP or mana.")
+    spells = saved_mage.get("spells")
+    require(isinstance(spells, list) and bool(spells)
+            and all(isinstance(s, str) and s in SPELL_DATA for s in spells)
+            and len(spells) == len(set(spells)), "Invalid spells.")
+    require(isinstance(upgrades, dict) and set(upgrades) == set(spell_upgrades), "Invalid spell upgrades.")
+    for upgrade in upgrades.values():
+        require(isinstance(upgrade, dict) and set(upgrade) == {"low", "high"}
+                and nonnegative(upgrade["low"]) and nonnegative(upgrade["high"]), "Invalid spell upgrade.")
+    require(isinstance(training, dict) and set(training) == set(spell_training)
+            and all(nonnegative(level) for level in training.values()), "Invalid spell training.")
+    count = data.get("bosses_defeated")
+    endless = data.get("endless_mode")
+    require(nonnegative(count) and type(endless) is bool
+            and (count >= len(BOSS_NAMES) if endless else count < len(BOSS_NAMES)), "Invalid campaign progress.")
+
+
+def load_game():
+    global bosses_defeated, endless_mode
+    if not ask_yes_no("Load the save and replace current progress? (yes/no)"):
+        slow_print("Load cancelled.")
+        return
+    try:
+        with open(SAVE_FILE, encoding="utf-8") as save:
+            data = json.load(save)
+        validate_save(data)
+    except (OSError, ValueError, UnicodeError) as error:
+        slow_print(f"Could not load game: {error}")
+        return
+    player.clear()
+    player.update(data["player"])
+    for field, value in data["mage"].items():
+        if field in ("level", "exp", "exp_to_next_level", "max_hp", "hp", "max_mana", "mana", "spells"):
+            setattr(mage, field, value)
+    mage.burn_turns = mage.frozen_turns = 0
+    bosses_defeated = data["bosses_defeated"]
+    endless_mode = data["endless_mode"]
+    spell_upgrades.clear()
+    spell_upgrades.update(data["spell_upgrades"])
+    spell_training.clear()
+    spell_training.update(data["spell_training"])
+    slow_print(f"Game loaded from {SAVE_FILE}.")
+
+
 def ask_to_restart():
     while True:
         choice = ask("Would you like to restart? (yes/no)").lower()
@@ -775,13 +901,23 @@ def ask_to_restart():
 def offer_endless_mode():
     global endless_mode
     slow_print("\n🌌 The Academy Trial is complete.")
-    if ask("Enter Endless Ascendant Mode? (yes/no)").lower() in ("yes", "y"):
+    if ask_yes_no("Enter Endless Ascendant Mode? (yes/no)"):
         endless_mode = True
         mage.hp, mage.mana = mage.max_hp, mage.max_mana
         slow_print("Endless Ascendant Mode unlocked! Ascendant bosses continue beyond the 15-boss campaign.")
         return True
     closing_credits()
     return False
+
+
+def ask_yes_no(prompt):
+    while True:
+        choice = ask(prompt).lower()
+        if choice in ("yes", "y"):
+            return True
+        if choice in ("no", "n"):
+            return False
+        slow_print("Please answer yes or no.")
 
 
 def main_hall():
@@ -792,7 +928,7 @@ def main_hall():
             slow_print(f"Next challenge: #{upcoming['number']} {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
         else:
             slow_print(f"Campaign boss {upcoming['number']}/15: {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game")
+        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game\n8. Save Game\n9. Load Game")
         choice = ask("Choose an option")
         if choice == "1":
             result = random_encounter()
@@ -821,6 +957,12 @@ def main_hall():
         elif choice == "7":
             closing_credits()
             return
+        elif choice == "8":
+            save_game()
+            continue
+        elif choice == "9":
+            load_game()
+            continue
         else:
             slow_print("Invalid choice.")
             continue

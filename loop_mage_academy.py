@@ -722,12 +722,18 @@ def main_hall():
             return
 
 
+def companion_intro():
+    slow_print("\nA broken warlock hobbles toward you. His robes are scorched, his face is pale, and he looks like he’s already halfway to the grave.")
+    slow_print('\n“I’m Lazerus. I died once—rather stupidly, as it happens. Tripped over my own robes and fell into a vat of souls. The final boss had left it lying around while making soup. I’m back now, and I intend to cheat death…and get my vengeance. You’ll help me, apprentice. First, what’s your name?”')
+    player["name"] = ask("What is your name, apprentice") or "Apprentice"
+    slow_print(f"\nWelcome, {player['name']}!")
+
+
 def start_game():
     reset_game()
-    slow_print("✨ Welcome to LoopMage Academy!")
-    slow_print("A magical trial awaits you...")
-    player["name"] = ask("What is your name, apprentice")
-    slow_print(f"\nWelcome, {player['name']}!")
+    slow_print("✨ Welcome to Lazerus: The Academy Trials!")
+    slow_print("A magical trial awaits you—and a dead warlock wants answers.")
+    companion_intro()
     main_hall()
 
 

@@ -1,6 +1,6 @@
 # Lazerus: The Academy Trials
 
-**Lazerus: The Academy Trials** is a text-based Python adventure about an apprentice mage caught in the schemes of a dead warlock. Explore the Academy, battle monsters and 15 campaign bosses, develop your spells and character, and shape the ending of Lazerus's story.
+**Lazerus: The Academy Trials** is a text-based Python adventure about a returning warlock and his apprentice. Explore the Academy, battle monsters and 15 campaign bosses, develop your spells and character, and help Lazerus cheat death and pursue his vengeance.
 
 ## Features
 
@@ -10,9 +10,11 @@
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
-- A branching Lazerus story arc with companion choices and multiple campaign endings
-- Rebranded title, opening sequence, dialogue, and closing credits
+- Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
+- Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
+
+The Academy's roaming monsters include the Grimoire Gremlin, Soul-Vat Skeleton, Hexfang Wolf, Cinderhide Orc, and Rogue Arcanist.
 
 ## Requirements
 
@@ -23,20 +25,18 @@ No third-party packages are required.
 
 ## How to Run
 
-Clone the repository, enter it, and start the launcher:
+Clone the repository, enter it, and start the game:
 
 ```bash
 git clone https://github.com/Bellatrix-Games/Loop_mage_academy.git
 cd Loop_mage_academy
-python loop_mage_academy.py
+python lazerus_the_academy_trials.py
 ```
 
-The launcher asks which display mode to use:
+The game asks which display mode to use:
 
 - **Standard** — animated text and full-size status bars
 - **Compact** — mobile-friendly wrapped text, shorter status bars, and reduced animation
-
-You can also run `python lazerus_the_academy_trials.py` directly; this starts Standard presentation without the display-mode menu.
 
 ## How to Play
 
@@ -52,26 +52,18 @@ Enter the number for the menu option you want and press Enter.
 
 ## Story and Companion Updates
 
-Lazerus now joins the game as a returning dead warlock with a personal motivation: uncovering the truth behind the soul vat that brought him back. His dialogue evolves across the campaign, especially after key boss battles.
-
-Players can respond to key questions with choices that encourage, tease, or challenge Lazerus. At the end of the campaign, Lazerus offers three paths: accept a second chance, seek the truth and pursue it, or demand control over his fate.
+Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by the final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
 
 ## Recent Updates
 
 - Rebranded the game as **Lazerus: The Academy Trials**.
-- Added an opening Lazerus introduction and companion presence.
-- Added quiet-hallway and spell-learning banter.
-- Added boss-specific story dialogue at important campaign milestones.
-- Added companion response choices after bosses 4 and 11.
-- Added a final campaign-ending choice sequence with three outcomes.
-- Added the option to continue into Endless Ascendant Mode after the selected ending.
+- Added Lazerus's introduction, robe-related origin story, and companion banter.
+- Added dialogue during exploration, lessons, victories, and boss milestones.
 - Updated the credits and title presentation.
-- Kept `loop_mage_academy.py` as the playable launcher and `lazerus_the_academy_trials.py` as the game module.
-- Added startup display choices for **Standard** and **Compact** modes.
+- Combined the game and display-mode startup into `lazerus_the_academy_trials.py`.
+- Added startup choices for **Standard** and **Compact** display modes.
 - Added mobile-friendly text wrapping and shorter resource bars in Compact mode.
 - Preserved the full closing credits in both display modes, with configurable Compact-mode delays.
-- Fixed Compact mode status-bar handling so it uses the original bar renderer safely without recursion.
-- Added display-mode smoke tests for startup selection, compact bars, text wrapping, and credits.
 
 ## Credits
 

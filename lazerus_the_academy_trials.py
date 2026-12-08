@@ -1,8 +1,12 @@
 import random
+import textwrap
 import time
 
 
 GAME_NAME = "Lazerus: The Academy Trials"
+COMPACT_TEXT_WIDTH = 40
+COMPACT_BAR_SIZE = 6
+COMPACT_CREDIT_PAUSE = 0.0
 
 
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
@@ -27,6 +31,28 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
         return empty * size
     length = round(max(0, min(current, maximum)) / maximum * size)
     return filled * length + empty * (size - length)
+
+
+_STANDARD_MAKE_BAR = make_bar
+
+
+def compact_print(text, delay=0.02):
+    del delay
+    for line in str(text).splitlines() or [""]:
+        print(textwrap.fill(
+            line,
+            width=COMPACT_TEXT_WIDTH,
+            break_long_words=False,
+            break_on_hyphens=False,
+        ))
+
+
+def compact_bar(current, maximum, size=COMPACT_BAR_SIZE, filled="█", empty="░"):
+    return _STANDARD_MAKE_BAR(current, maximum, size=size, filled=filled, empty=empty)
+
+
+def compact_resource(label, old_value, new_value, maximum):
+    print(f"{label}: {new_value}/{maximum}")
 
 
 def animate_resource(label, old_value, new_value, maximum):
@@ -70,6 +96,45 @@ def closing_credits():
     slow_print("\nGoodbye, apprentice!", 0.04)
 
 
+def compact_closing_credits():
+    compact_print(f"\nThanks for playing {GAME_NAME}!", delay=0)
+    time.sleep(COMPACT_CREDIT_PAUSE)
+    compact_print(f"\n             {GAME_NAME.upper()}", delay=0)
+    time.sleep(COMPACT_CREDIT_PAUSE)
+    compact_print("\n        Created by: Bellatrix Games", delay=0)
+    time.sleep(COMPACT_CREDIT_PAUSE)
+    compact_print("\n             Game Over", delay=0)
+    time.sleep(COMPACT_CREDIT_PAUSE)
+    compact_print("\nGoodbye, apprentice!", delay=0)
+
+
+def enable_compact_mode():
+    global slow_print, animate_resource, hit_flash, spell_cast_effect, make_bar, closing_credits
+    slow_print = compact_print
+    animate_resource = compact_resource
+    hit_flash = lambda amount, target="enemy": None
+    spell_cast_effect = lambda spell: None
+    make_bar = compact_bar
+    closing_credits = compact_closing_credits
+
+
+def choose_display_mode():
+    print("Choose your display mode:")
+    print("1. Standard — animated text and full-size status bars")
+    print("2. Compact — wrapped text, short bars, and reduced animation")
+
+    while True:
+        choice = input(" > ").strip()
+        if choice == "1":
+            print("Standard display selected.\n")
+            return "standard"
+        if choice == "2":
+            enable_compact_mode()
+            print("Compact display selected.\n")
+            return "compact"
+        print("Please enter 1 for Standard or 2 for Compact.")
+
+
 BOSS_NAMES = [
     "Shadow Lord", "The Ashen Knight", "Frostfang the Eternal",
     "The Crystal Tyrant", "Dread Alchemist", "The Stormbound King",
@@ -87,6 +152,41 @@ SPECIAL_DESCRIPTIONS = {
     "freeze": "frost attack (weakens your next action)",
     "drain": "mana-draining curse",
 }
+
+LAZERUS_INTRO = (
+    "I'm Lazerus. I died once—rather stupidly, as it happens. Tripped over my own robes and fell into a vat of souls.",
+    "The final boss had left it lying around while making soup. I'm back now, and I intend to cheat death…and get my vengeance.",
+)
+LAZERUS_HALLWAY_BANTER = (
+    "Quiet. Suspiciously quiet. That's how I died, you know—no, wait, that was the robes.",
+    "Nothing here. Good. I've had quite enough of things sneaking up on me.",
+    "Don't relax, apprentice. Soup is never far from these halls.",
+)
+LAZERUS_SHOP_BANTER = (
+    "Buy potions. I'd rather you didn't join me in the vat.",
+    "Mind the hem on those robes. Learn from my mistakes.",
+)
+LAZERUS_LESSON_BANTER = (
+    "Learn well. Death is a poor teacher—I should know.",
+    "Pay attention. I'd hate to haunt you for failing.",
+)
+LAZERUS_VICTORY_BANTER = (
+    "Ha! Another one down. Death takes notes, you know.",
+    "Excellent. One step closer to cheating the reaper.",
+    "Splendid work. I'd applaud, but my sleeves are a hazard.",
+)
+LAZERUS_BOSS_BANTER = (
+    "A boss. Do try not to end up in a vat of souls.",
+    "That's one of the soup chef's lieutenants. Show no mercy.",
+)
+
+
+def lazerus_says(line):
+    slow_print(f'🧙 Lazerus: "{line}"')
+
+
+def lazerus_banter(lines):
+    lazerus_says(random.choice(lines))
 
 
 def next_boss_details():
@@ -146,11 +246,11 @@ class LoopMage:
 
 mage = LoopMage()
 MONSTERS = [
-    {"name": "Goblin", "hp": 6, "atk": 2, "reward": 4},
-    {"name": "Skeleton", "hp": 8, "atk": 3, "reward": 6},
-    {"name": "Wolf", "hp": 10, "atk": 4, "reward": 8},
-    {"name": "Orc", "hp": 14, "atk": 5, "reward": 12},
-    {"name": "Dark Mage", "hp": 16, "atk": 6, "reward": 16},
+    {"name": "Grimoire Gremlin", "hp": 6, "atk": 2, "reward": 4},
+    {"name": "Soul-Vat Skeleton", "hp": 8, "atk": 3, "reward": 6},
+    {"name": "Hexfang Wolf", "hp": 10, "atk": 4, "reward": 8},
+    {"name": "Cinderhide Orc", "hp": 14, "atk": 5, "reward": 12},
+    {"name": "Rogue Arcanist", "hp": 16, "atk": 6, "reward": 16},
 ]
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2), "Advanced Spark": (4, 6, "⚡", 3),
@@ -322,6 +422,7 @@ def award_victory(enemy):
     mage.gain_exp(reward)
     player["gems"] += reward
     slow_print(f"You gained {reward} EXP and {reward} gems!")
+    lazerus_banter(LAZERUS_VICTORY_BANTER)
 
 
 def boss_attack(enemy):
@@ -496,10 +597,12 @@ def random_encounter():
     if random.random() < 0.5:
         return battle(random.choice(MONSTERS))
     slow_print("The hallway is quiet… for now.")
+    lazerus_banter(LAZERUS_HALLWAY_BANTER)
     return "safe"
 
 
 def shop():
+    lazerus_banter(LAZERUS_SHOP_BANTER)
     prices = {
         "1": (10, lambda: add_potion()),
         "2": (8, lambda: add_scroll("Scroll of Flames")),
@@ -543,6 +646,7 @@ def shop():
 
 
 def lessons():
+    lazerus_banter(LAZERUS_LESSON_BANTER)
     sale = [("Fireball", 8), ("Fireball II", 14), ("Fireball III", 22), ("Ice Shard", 8), ("Ice Shard II", 14), ("Ice Shard III", 22), ("Searing Rune", 6), ("Mana Leech", 6), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
     prerequisites = {"Fireball II": "Fireball", "Fireball III": "Fireball II", "Ice Shard II": "Ice Shard", "Ice Shard III": "Ice Shard II"}
     while True:
@@ -612,6 +716,7 @@ def show_status():
 def boss_battle():
     global bosses_defeated
     boss = next_boss_details()
+    lazerus_banter(LAZERUS_BOSS_BANTER)
     slow_print(f"\n💀 Boss {boss['number']}/15: {boss['name']} emerges!")
     slow_print(f"HP: {boss['hp']} | Attack: {boss['atk']} | Reward: {boss['reward']} EXP and gems")
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")
@@ -624,9 +729,11 @@ def boss_battle():
     if bosses_defeated == len(BOSS_NAMES):
         slow_print("\n🏆 The Celestial Devourer, the mightiest of the Academy's bosses, has fallen!")
         slow_print("\n🎉 You have conquered the Academy Trial!")
+        lazerus_says("Death has been cheated, vengeance served. Not bad for a man who tripped over his own robes.")
         return "campaign_victory"
     slow_print(f"\n🏆 Boss {bosses_defeated} defeated! The next boss is now available.")
     if bosses_defeated % 3 == 0:
+        lazerus_says("Another milestone. The final boss is getting closer—and so is my revenge.")
         old_hp, old_mana = mage.max_hp, mage.max_mana
         mage.max_hp += 5
         mage.max_mana += 2
@@ -726,10 +833,13 @@ def start_game():
     reset_game()
     slow_print(f"✨ Welcome to {GAME_NAME}!")
     slow_print("A magical trial awaits you...")
-    player["name"] = ask("What is your name, apprentice")
-    slow_print(f"\nWelcome, {player['name']}!")
+    for line in LAZERUS_INTRO:
+        lazerus_says(line)
+    player["name"] = ask("🧙 Lazerus: You'll help me, apprentice. First, what's your name?")
+    lazerus_says(f"{player['name']}, is it? Fine. Let's go cheat death.")
     main_hall()
 
 
 if __name__ == "__main__":
+    choose_display_mode()
     start_game()

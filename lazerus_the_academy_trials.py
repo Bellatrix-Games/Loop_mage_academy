@@ -155,7 +155,8 @@ SPECIAL_DESCRIPTIONS = {
 
 LAZERUS_INTRO = (
     "I'm Lazerus. I died once—rather stupidly, as it happens. Tripped over my own robes and fell into a vat of souls.",
-    "The final boss had left it lying around while making soup. I'm back now, and I intend to cheat death…and get my vengeance.",
+    f"{BOSS_NAMES[-1]} had left it lying around while making soup. "
+    "I'm back now, and I intend to cheat death…and get my vengeance.",
 )
 LAZERUS_HALLWAY_BANTER = (
     "Quiet. Suspiciously quiet. That's how I died, you know—no, wait, that was the robes.",

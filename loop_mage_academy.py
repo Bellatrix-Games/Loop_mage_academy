@@ -11,8 +11,10 @@ def enable_compact_mode():
     def compact_resource(label, old_value, new_value, maximum):
         print(f"{label}: {new_value}/{maximum}")
 
+    original_make_bar = game.make_bar
+
     def compact_bar(current, maximum, size=6, filled="█", empty="░"):
-        return game.make_bar(current, maximum, size=size, filled=filled, empty=empty)
+        return original_make_bar(current, maximum, size=size, filled=filled, empty=empty)
 
     game.slow_print = compact_print
     game.animate_resource = compact_resource

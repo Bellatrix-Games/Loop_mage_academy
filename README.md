@@ -36,7 +36,7 @@ Enter the number for the menu option you want and press Enter.
 During battle, choose one of these actions:
 
 - **Cast Spell** — Use a learned spell. You can cancel spell selection without using your turn.
-- **Attack** — Deal random physical damage (2–4 against monsters, 3–6 against bosses).
+- **Attack** — Deal 1–2 random physical damage with a bare-hand attack.
 - **Use Item** — Drink a potion or use a scroll.
 - **Run** — Escape from regular encounters. Running is not allowed against bosses.
 
@@ -84,22 +84,26 @@ Defeating The Celestial Devourer completes the 15-boss campaign. You may then en
 
 You begin with **Spark**. Lessons are available in the Spell Classroom; damage is randomized within each spell's range.
 
-| Spell | Damage / effect | Mana cost |
-|---|---|---:|
-| Spark | 2–4 damage | 2 |
-| Advanced Spark | 4–6 damage; replaces Spark | 3 |
-| Fireball | 4–7 damage; applies burn | 4 |
-| Fireball II | 7–11 damage; applies burn | 5 |
-| Fireball III | 11–16 damage; applies burn | 6 |
-| Ice Shard | 3–6 damage; weakens the enemy's next attack | 3 |
-| Ice Shard II | 6–10 damage; weakens the enemy's next attack | 4 |
-| Ice Shard III | 10–15 damage; weakens the enemy's next attack | 5 |
-| Reflect | Reflect the next boss attack | 5 |
-| Dodge | Avoid the next enemy attack | 2 |
-| Minor Mend | Restore 10% of maximum HP (at least 1 HP) | 3 |
-| Greater Restore | Restore HP to full; requires and replaces Minor Mend | 5 |
+| Spell | Damage / effect | Mana cost | Lesson cost |
+|---|---|---:|---:|
+| Spark | 2–4 damage | 2 | Starting spell |
+| Advanced Spark | 4–6 damage; replaces Spark | 3 | 8 gems |
+| Searing Rune | 3–5 damage, plus 1 damage per turn for 2 turns | 3 | 6 gems |
+| Mana Leech | 2–4 damage and restore 1 mana | 4 | 6 gems |
+| Fireball | 4–7 damage; applies burn | 4 | 8 gems |
+| Fireball II | 7–11 damage; applies burn | 5 | 14 gems |
+| Fireball III | 11–16 damage; applies burn | 6 | 22 gems |
+| Ice Shard | 3–6 damage; weakens the enemy's next attack | 3 | 8 gems |
+| Ice Shard II | 6–10 damage; weakens the enemy's next attack | 4 | 14 gems |
+| Ice Shard III | 10–15 damage; weakens the enemy's next attack | 5 | 22 gems |
+| Reflect | Reflect the next boss attack | 5 | Free |
+| Dodge | Avoid the next enemy attack | 2 | Free |
+| Minor Mend | Restore 10% of maximum HP (at least 1 HP) | 3 | 5 gems |
+| Greater Restore | Restore HP to full; requires and replaces Minor Mend | 5 | 12 gems |
 
 Learn Fireball and Ice Shard tiers in order. Training either family is repeatable and increases the damage of every tier in that family. The shop can also upgrade known damage spells: each upgrade costs 12 gems and adds 1 to both the spell's minimum and maximum damage.
+
+Searing Rune has a separate, weaker burn effect from Fireball: it deals 1 damage for 2 turns. Fireball remains stronger, dealing 2 damage for 3 turns.
 
 ## Items
 
@@ -122,6 +126,9 @@ Defeat **The Celestial Devourer**, the 15th boss, to complete the Academy Trial.
 
 ## Recent Updates
 
+- Reduced bare-hand **Attack** damage to 1–2 damage against monsters and bosses.
+- Added **Searing Rune** to the Spell Classroom for 6 gems, dealing 3–5 initial damage and a separate 1-damage-per-turn burn for 2 turns.
+- Added **Mana Leech** to the Spell Classroom for 6 gems, dealing 2–4 damage and restoring 1 mana after casting.
 - Adjusted the campaign to 15 bosses and made **The Celestial Devourer** the definitive final boss.
 - Added five bosses to the campaign: The Void Matriarch, The Iron Colossus, The Thorned Queen, The Eclipsed Twin, and The Primordial Dragon.
 - Updated the boss progression and rewards to scale by +10 HP, +1 attack, and +8 EXP/gems per boss; the final boss is now boss #15 (180 HP, 21 attack, 142 EXP/gems).

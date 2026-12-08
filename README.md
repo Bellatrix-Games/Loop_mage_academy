@@ -1,6 +1,15 @@
 # Lazerus: The Academy Trials
 
-**Lazerus: The Academy Trials** is a text-based Python adventure about a returning warlock and his apprentice. Explore the Academy, battle monsters and 15 campaign bosses, develop your spells and character, and help Lazerus cheat death and pursue his vengeance.
+## About the Game
+
+**Lazerus: The Academy Trials** is a text-based RPG where you play as the
+apprentice of Lazerus, a warlock who has returned from death. Explore the
+Academy, learn and upgrade spells, fight monsters, and face 15 campaign bosses
+as Lazerus seeks vengeance. After the campaign, you can continue into the
+optional Endless Ascendant Mode.
+
+Play by choosing numbered options in a terminal; no graphics or third-party
+Python packages are required.
 
 ## Features
 
@@ -24,15 +33,28 @@ The Academy's roaming monsters include the Grimoire Gremlin, Soul-Vat Skeleton, 
 
 No third-party packages are required.
 
-## How to Run
+## Download and Play
 
-Clone the repository, enter it, and start the game:
+There are no packaged releases yet. Download the source code and run it with
+Python:
+
+1. [Download the repository as a ZIP](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)
+   and extract it, or clone it with Git:
+
+   ```bash
+   git clone https://github.com/Bellatrix-Games/lazerus_the_academy_trials.git
+   ```
+
+2. Open a terminal in the extracted or cloned folder.
+3. Run:
 
 ```bash
-git clone https://github.com/Bellatrix-Games/lazerus_the_academy_trials.git
-cd lazerus_the_academy_trials
-python lazerus_the_academy_trials.py
+python3 lazerus_the_academy_trials.py
 ```
+
+On Windows, use `py lazerus_the_academy_trials.py` if `python3` is not
+available. On a mobile Python app, open and run
+`lazerus_the_academy_trials.py` from the extracted folder.
 
 The game asks which display mode to use:
 

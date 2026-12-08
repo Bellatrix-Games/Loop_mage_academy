@@ -52,7 +52,7 @@ Enter the number for the menu option you want and press Enter.
 
 ## Story and Companion Updates
 
-Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by the final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
+Lazerus is a warlock who died after tripping over his robes and falling into a vat of souls left behind by **The Celestial Devourer**, the Academy's final boss. Returned from death, he intends to cheat death and get vengeance, with the player as his apprentice. He comments during exploration, lessons, victories, and boss encounters.
 
 ## Updates Coming Soon
 

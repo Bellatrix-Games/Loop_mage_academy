@@ -1,5 +1,13 @@
 # Lazerus: The Academy Trials
 
+## Download the Game
+
+**[Download the game from the main branch (ZIP)](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)**
+
+Extract the ZIP and follow the [Download and Play](#download-and-play)
+instructions below. Other branches are for development and may contain
+unfinished changes.
+
 ## About the Game
 
 **Lazerus: The Academy Trials** is a text-based RPG where you play as the

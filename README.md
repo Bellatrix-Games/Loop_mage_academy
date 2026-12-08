@@ -85,6 +85,55 @@ Enter the number for the menu option you want and press Enter.
 
 Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
 
+## Discord Boss Roles
+
+If your Discord server runs the Lazerus boss bot, save your game and use
+`/claim-boss-roles` there to upload `lazerus_save.json`. You'll receive one
+server role for each campaign boss defeated, including earlier bosses you
+haven't claimed yet. To claim the final boss, enter Endless Ascendant Mode
+after winning and save from the main hall.
+
+These are Discord **server roles**, not profile badges. Saves are editable, so
+roles are for fun rather than verified proof of victory. Your uploaded save is
+shared with Discord and the bot operator; the bot does not store it.
+
+<details>
+<summary>Set up the self-hosted Discord bot</summary>
+
+The game itself still needs no extra packages. To run the optional bot:
+
+1. Create a bot application in the [Discord Developer Portal](https://discord.com/developers/applications).
+   Invite it to your server with the `bot` and `applications.commands` scopes
+   and **Manage Roles** permission. Never share or commit its bot token.
+2. Enable Discord's Developer Mode and copy your server ID. In Server Settings,
+   place the bot's role above the boss roles it will create. Keep the bot
+   online whenever players need to claim roles.
+3. From the game folder, install the bot dependency and start it (use a
+   virtual environment if preferred):
+
+   ```bash
+   python3 -m pip install -r discord_bot/requirements.txt
+   export DISCORD_BOT_TOKEN="your-bot-token"
+   export DISCORD_GUILD_ID="your-server-id"
+   python3 -m discord_bot.boss_roles
+   ```
+
+   On Windows PowerShell, use `py` instead of `python3`, and set the variables
+   with `$env:DISCORD_BOT_TOKEN = "your-bot-token"` and
+   `$env:DISCORD_GUILD_ID = "your-server-id"`.
+4. A server manager runs `/setup-boss-roles` once. The bot creates 15 roles
+   without permissions; check that its role is above them. Players can then
+   use `/claim-boss-roles` with their latest save.
+
+The bot serves one server per configuration. Keep `discord_boss_roles.json`
+in the game folder across restarts: it records the server and role IDs, not
+player saves. If a role is deleted, run `/setup-boss-roles` again to recreate
+it. Do not delete the configuration file while the roles still exist, or
+setup will create duplicates. Existing roles are never removed when a player
+uploads an older save.
+
+</details>
+
 ## Spell Progression
 
 The shop increases a damage spell's range by 1 for 12 gems. Classroom training increases the damage of a Fireball or Ice Shard family by 1 per level, with the price increasing as it levels up. When you learn the next spell tier, it replaces the previous spell and retains its shop upgrades and family training; the classroom previews the resulting damage and mana cost.

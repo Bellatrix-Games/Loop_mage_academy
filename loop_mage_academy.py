@@ -85,9 +85,7 @@ def spell_cast_effect(spell):
 def closing_credits():
     slow_print("\nThanks for playing Lazerus: The Academy Trials!", 0.04)
     time.sleep(1)
-    slow_print("\n             LAZERUS", 0.05)
-    time.sleep(1)
-    slow_print("\n       THE ACADEMY TRIALS", 0.04)
+    slow_print("\n             LAZERUS: THE ACADEMY TRIALS", 0.05)
     time.sleep(1)
     slow_print("\n        Created by: Bellatrix Games", 0.04)
     time.sleep(1)
@@ -723,6 +721,7 @@ def offer_endless_mode():
 
 
 def main_hall():
+    global endless_mode
     while True:
         upcoming = next_boss_details()
         slow_print("\n🌌 Endless Ascendant Mode" if endless_mode else "\n🏛️ You enter the Academy Main Hall.")
@@ -747,8 +746,36 @@ def main_hall():
         elif choice == "4":
             result = boss_battle()
             if result == "campaign_victory" and not endless_mode:
-                if offer_endless_mode():
+                slow_print("\nThe Celestial Devourer falls. Behind it, the old soul vat stirs.")
+                slow_print('Lazerus: “The vat brought me back—not cleanly. Part of me is still caught in there. I wanted vengeance so badly I never asked whether I wanted to live again.”')
+                slow_print("\nWhat should Lazerus do?")
+                slow_print("1. Accept his second chance and leave vengeance behind.")
+                slow_print("2. Seek the truth and pursue a final reckoning.")
+                slow_print("3. Return to the soul vat and let the unfinished part of him rest.")
+
+                while True:
+                    ending = ask("Choose 1, 2, or 3")
+                    if ending in ("1", "2", "3"):
+                        break
+                    slow_print("Please choose 1, 2, or 3.")
+
+                if ending == "1":
+                    slow_print('Lazerus: “A second chance, then. Not because I earned it—because I choose it.”')
+                    slow_print("He cuts away the tangled hem of his robes and steps forward.")
+                elif ending == "2":
+                    slow_print('Lazerus: “I’ll seek the truth with open eyes. Then I’ll decide what justice means.”')
+                else:
+                    slow_print('Lazerus: “I’m tired of being half here. Thank you for helping me make it this far.”')
+                    closing_credits()
+                    return
+
+                if ask("Continue into Endless Ascendant Mode together? (yes/no)").lower() in ("yes", "y"):
+                    endless_mode = True
+                    mage.hp, mage.mana = mage.max_hp, mage.max_mana
+                    slow_print('Lazerus adjusts his safer, shortened robes. “One more adventure. If I trip, blame the next boss.”')
                     continue
+
+                closing_credits()
                 return
         elif choice == "5":
             old_hp, old_mana = mage.hp, mage.mana

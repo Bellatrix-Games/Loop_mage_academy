@@ -164,7 +164,7 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 - **December 21, 2026:** Achievements, critical hits with Lazerus's reactions, and boss-victory autosaves to the existing save slot.
 - **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
-- **January 18, 2027:** Equipment slots, items, and rare boss drops.
+- **January 18, 2027:** Equipment slots, items, rare boss drops, and Tournament Mode with escalating streak runs, saved personal bests, milestone rewards, and fun Discord server roles.
 - **February 1, 2027:** Quests with progress tracking and rewards.
 - **February 15, 2027:** Dungeons, floors, and unique encounters.
 - **March 1, 2027:** Integration, playtesting, balancing, and polish.

@@ -73,7 +73,9 @@ The classroom groups attack, defense, healing, and training choices, and shows
 the gems available. Replacement spells list any shop or training damage bonuses
 they keep; those bonuses are already included in the displayed damage range.
 
-On supported terminals, HP bars are red and mana bars are blue. Output without
+The hall, shop, and classroom have distinct section headers. Victories and
+level-ups are highlighted in green, and phase-two warnings in yellow, on
+supported terminals. HP bars are red and mana bars are blue. Output without
 terminal color support stays uncolored; set `NO_COLOR=1` to disable color.
 After a combat choice, the game names the chosen action. Supported interactive
 terminals replace the numeric prompt with that message.
@@ -169,6 +171,7 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
+- Added section headers, clearer victory and level-up highlights, and rare Lazerus milestone remarks.
 - Grouped classroom lessons and clarified retained replacement bonuses.
 - Grouped the main hall menu, added combat turn labels, and moved boss details to a preview with confirmation.
 - Improved compact shop readability and added colored resource bars where supported.

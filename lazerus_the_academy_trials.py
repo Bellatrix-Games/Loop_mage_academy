@@ -53,6 +53,21 @@ def supports_terminal_controls():
     return True
 
 
+def accent_print(text, color):
+    if not supports_terminal_controls() or os.environ.get("NO_COLOR"):
+        slow_print(text)
+        return
+    print(f"\033[{color}m", end="", flush=True)
+    try:
+        slow_print(text)
+    finally:
+        print("\033[0m", end="", flush=True)
+
+
+def section_header(title):
+    slow_print(f"\n{title}\n--------------------")
+
+
 def resource_bar(current, maximum, resource):
     bar = make_bar(current, maximum)
     if supports_terminal_controls() and not os.environ.get("NO_COLOR"):
@@ -268,8 +283,10 @@ class LoopMage:
         self.max_hp += 3
         self.max_mana += 2
         self.hp, self.mana = self.max_hp, self.max_mana
-        slow_print(f"\n✨ You reached Level {self.level}!")
+        accent_print(f"\n✨ You reached Level {self.level}!", "32")
         slow_print(f"HP increased to {self.max_hp}; Mana increased to {self.max_mana}.")
+        if self.level % 5 == 0:
+            lazerus_says("Splendid progress. Mind your robes on the way up.")
 
     def recover_mana(self, amount=1):
         old = self.mana
@@ -479,10 +496,10 @@ def use_item(chilled=False):
 def award_victory(enemy, spellbook_drop=False):
     global spellbook_state
     reward = enemy["reward"]
-    slow_print(f"\nYou defeated the {enemy['name']}!")
+    accent_print(f"\n🏆 Victory! You defeated the {enemy['name']}!", "32")
     mage.gain_exp(reward)
     player["gems"] += reward
-    slow_print(f"You gained {reward} EXP and {reward} gems!")
+    accent_print(f"Reward: {reward} EXP and {reward} gems!", "32")
     lazerus_banter(LAZERUS_VICTORY_BANTER)
     if spellbook_drop and spellbook_state == "unfound" and random.random() < SPELLBOOK_DROP_CHANCE:
         spellbook_state = "held"
@@ -663,7 +680,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         if enemy.get("special") and not phase_two and enemy_hp <= enemy["hp"] // 2:
             phase_two = True
             enemy["atk"] += 2
-            slow_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.")
+            accent_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.", "33")
         turn += 1
     return "defeat" if mage.hp <= 0 else "victory"
 
@@ -686,7 +703,7 @@ def shop():
         "4": ("Scroll of Thunder", 10, lambda: add_scroll("Scroll of Thunder")),
     }
     while True:
-        slow_print(f"\n🏪 Academy Shop — Gems: {player['gems']}")
+        section_header(f"🏪 Academy Shop — Gems: {player['gems']}")
         if slow_print is compact_print:
             for index, (name, cost, _purchase) in prices.items():
                 compact_menu_entry(index, name, cost, [])
@@ -802,7 +819,7 @@ def lessons():
         for family in SPELL_FAMILIES:
             if any(s in mage.spells for s in SPELL_FAMILIES[family]):
                 available.append((f"Train {family}", 8 + spell_training[family] * 4, family))
-        slow_print(f"\n📘 Spell Classroom — Gems: {player['gems']}")
+        section_header(f"📘 Spell Classroom — Gems: {player['gems']}")
         choices = {}
         current_group = None
         for index, (spell, cost, family) in enumerate(available, 1):
@@ -1100,7 +1117,7 @@ def ask_yes_no(prompt):
 
 def main_hall():
     while True:
-        slow_print("\n🌌 Endless Ascendant Mode" if endless_mode else "\n🏛️ You enter the Academy Main Hall.")
+        section_header("🌌 Endless Ascendant Mode" if endless_mode else "🏛️ You enter the Academy Main Hall.")
         slow_print("\nExplore and prepare\n1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss")
         slow_print("\nApprentice\n5. Rest (restore HP and Mana)\n6. View Status")
         slow_print("\nGame\n7. Quit Game\n8. Save Game\n9. Load Game")

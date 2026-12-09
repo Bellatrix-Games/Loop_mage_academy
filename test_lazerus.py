@@ -80,6 +80,54 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_highlights_keep_compact_text_wrapped_and_reset_color(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.award_victory({"name": "Target", "reward": 10})
+        output = self.output.getvalue()
+        self.assertIn("\033[32m\n🏆 Victory!", output)
+        self.assertIn("\033[32m\n✨ You reached Level 2!", output)
+        self.assertIn("\033[32mReward: 10 EXP and 10 gems!", output)
+        self.assertEqual(output.count("\033[32m"), output.count("\033[0m"))
+        plain = re.sub(r"\033\[[0-9;]*m", "", output)
+        self.assertTrue(all(len(line) <= game.COMPACT_TEXT_WIDTH for line in plain.splitlines()))
+        self.assertEqual(game.player["gems"], 10)
+
+    def test_warning_highlight_respects_no_color_and_plain_output(self):
+        for environment, is_tty, expected_color in (
+            ({"TERM": "xterm"}, True, True),
+            ({"TERM": "xterm", "NO_COLOR": "1"}, True, False),
+            ({"TERM": "dumb"}, True, False),
+            ({"TERM": "xterm"}, False, False),
+        ):
+            with self.subTest(environment=environment, is_tty=is_tty):
+                self.output.seek(0)
+                self.output.truncate()
+                with patch.dict(os.environ, environment, clear=True), \
+                     patch.object(self.output, "isatty", return_value=is_tty):
+                    game.accent_print("⚠️ Phase two", "33")
+                output = self.output.getvalue()
+                self.assertIn("⚠️ Phase two", output)
+                self.assertEqual("\033[33m" in output, expected_color)
+
+    def test_level_up_banter_only_on_milestones(self):
+        game.mage.level = 3
+        game.mage.level_up()
+        self.assertNotIn("Splendid progress", self.output.getvalue())
+        game.mage.level_up()
+        self.assertIn("Splendid progress", self.output.getvalue())
+
+    def test_boss_phase_two_is_highlighted(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game, "ask", side_effect=["2", "4"]), \
+             patch.object(game.random, "randint", return_value=2), \
+             patch.object(game.random, "random", return_value=0.9):
+            self.assertEqual(game.battle({"name": "Target", "hp": 4, "atk": 1,
+                                          "reward": 1, "special": "heavy"}), "fled")
+        self.assertIn("\033[33m\n⚠️ Target enters phase two!", self.output.getvalue())
+
     def test_hall_hides_boss_preview_and_groups_options(self):
         for endless in (False, True):
             with self.subTest(endless=endless):
@@ -91,6 +139,7 @@ class GameplayTests(BaseGameTest):
                 output = self.output.getvalue()
                 self.assertNotIn("Shadow Lord", output)
                 self.assertNotIn("Next challenge:", output)
+                self.assertIn("--------------------\n\nExplore and prepare", output)
                 self.assertIn("Explore and prepare\n1. Explore Hallway", output)
                 self.assertIn("\nApprentice\n5. Rest", output)
                 self.assertIn("\nGame\n7. Quit Game", output)
@@ -188,6 +237,7 @@ class GameplayTests(BaseGameTest):
              patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
             game.shop()
         output = self.output.getvalue()
+        self.assertIn("🏪 Academy Shop — Gems: 30\n--------------------", output)
         self.assertIn("1. Potion — 10 gems\n\n2. Scroll of Flames — 8 gems", output)
         self.assertIn("5. Upgrade a spell — 12 gems\n\n6. Leave shop", output)
         self.assertIn("1. Spark\n   Damage: 2-4 | Mana: 2", output)
@@ -220,6 +270,7 @@ class GameplayTests(BaseGameTest):
             game.lessons()
         output = self.output.getvalue()
         self.assertIn("Spell Classroom — Gems: 0", output)
+        self.assertIn("Spell Classroom — Gems: 0\n--------------------", output)
         self.assertIn("Attack spells\n\n1. Fireball", output)
         self.assertIn("Defense spells\n\n6. Reflect", output)
         self.assertIn("Healing spells\n\n8. Minor Mend", output)

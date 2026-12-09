@@ -486,6 +486,41 @@ class SaveTests(BaseGameTest):
             self.assertEqual(game.spell_training["Fireball"], 3)
             self.assertEqual((game.bosses_defeated, game.endless_mode), (bosses, endless))
 
+    def test_boss_victory_autosaves_over_manual_slot_without_prompt(self):
+        game.save_game()
+        with patch.object(game, "ask", return_value="yes") as ask, \
+             patch.object(game, "battle", return_value="victory"), \
+             patch.object(game, "boss_warning"), \
+             patch.object(game, "lazerus_banter"):
+            self.assertEqual(game.boss_battle(), "victory")
+        ask.assert_called_once_with("Face this boss? (yes/no)")
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        self.assertEqual(data["bosses_defeated"], 1)
+        self.assertEqual(os.listdir(self.directory.name), ["save.json"])
+        self.assertIn("Game autosaved to", self.output.getvalue())
+
+    def test_campaign_completion_autosaves_and_can_resume_into_endless_mode(self):
+        game.bosses_defeated = len(game.BOSS_NAMES) - 1
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", return_value="victory"), \
+             patch.object(game, "boss_warning"), \
+             patch.object(game, "lazerus_banter"):
+            self.assertEqual(game.boss_battle(), "campaign_victory")
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        self.assertEqual(data["bosses_defeated"], len(game.BOSS_NAMES))
+        self.assertFalse(data["endless_mode"])
+        game.reset_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.bosses_defeated, len(game.BOSS_NAMES))
+        with patch.object(game, "ask", side_effect=["yes", "7"]):
+            game.main_hall()
+        self.assertTrue(game.endless_mode)
+        with open(self.save_path, encoding="utf-8") as save:
+            self.assertTrue(json.load(save)["endless_mode"])
+
     def test_invalid_or_missing_save_does_not_change_progress(self):
         with patch.object(game, "ask", return_value="yes"):
             game.load_game()

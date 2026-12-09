@@ -937,6 +937,7 @@ def boss_battle():
         slow_print("\n🏆 The Celestial Devourer, the mightiest of the Academy's bosses, has fallen!")
         slow_print("\n🎉 You have conquered the Academy Trial!")
         lazerus_says("Death has been cheated, vengeance served. Not bad for a man who tripped over his own robes.")
+        save_game(automatic=True)
         return "campaign_victory"
     slow_print(f"\n🏆 Boss {bosses_defeated} defeated! The next boss is now available.")
     if bosses_defeated % 3 == 0:
@@ -949,6 +950,7 @@ def boss_battle():
         slow_print("🌟 Milestone reward! +5 max HP, +2 max Mana, a potion, and full recovery!")
         animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
+    save_game(automatic=True)
     return "victory"
 
 
@@ -967,8 +969,8 @@ def reset_game():
         spell_training[family] = 0
 
 
-def save_game():
-    if os.path.exists(SAVE_FILE) and not ask_yes_no("Overwrite the existing save? (yes/no)"):
+def save_game(automatic=False):
+    if not automatic and os.path.exists(SAVE_FILE) and not ask_yes_no("Overwrite the existing save? (yes/no)"):
         slow_print("Save cancelled.")
         return
     data = {
@@ -985,7 +987,7 @@ def save_game():
         "spell_training": spell_training,
         "spellbook_state": spellbook_state,
     }
-    slow_print("Saving...")
+    slow_print("Autosaving..." if automatic else "Saving...")
     temporary_path = None
     try:
         directory = os.path.dirname(os.path.abspath(SAVE_FILE))
@@ -995,7 +997,8 @@ def save_game():
             save.write("\n")
         os.replace(temporary_path, SAVE_FILE)
         temporary_path = None
-        slow_print(f"Game saved to {os.path.abspath(SAVE_FILE)}.")
+        message = "Game autosaved" if automatic else "Game saved"
+        slow_print(f"{message} to {os.path.abspath(SAVE_FILE)}.")
     except OSError as error:
         slow_print(f"Could not save game: {error}")
     finally:
@@ -1050,7 +1053,7 @@ def validate_save(data):
     count = data.get("bosses_defeated")
     endless = data.get("endless_mode")
     require(nonnegative(count) and type(endless) is bool
-            and (count >= len(BOSS_NAMES) if endless else count < len(BOSS_NAMES)), "Invalid campaign progress.")
+            and (count >= len(BOSS_NAMES) if endless else count <= len(BOSS_NAMES)), "Invalid campaign progress.")
 
 
 def load_game():
@@ -1117,6 +1120,11 @@ def ask_yes_no(prompt):
 
 def main_hall():
     while True:
+        if bosses_defeated == len(BOSS_NAMES) and not endless_mode:
+            if offer_endless_mode():
+                save_game(automatic=True)
+            else:
+                return
         section_header("🌌 Endless Ascendant Mode" if endless_mode else "🏛️ You enter the Academy Main Hall.")
         slow_print("\nExplore and prepare\n1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss")
         slow_print("\nApprentice\n5. Rest (restore HP and Mana)\n6. View Status")
@@ -1134,6 +1142,7 @@ def main_hall():
             result = boss_battle()
             if result == "campaign_victory" and not endless_mode:
                 if offer_endless_mode():
+                    save_game(automatic=True)
                     continue
                 return
         elif choice == "5":

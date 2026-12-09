@@ -84,7 +84,7 @@ Enter the number for the menu option you want and press Enter.
 
 1. **Explore the Hallway** — Encounter monsters or receive Lazerus banter during a quiet moment.
 2. **Visit the Shop** — Buy potions and scrolls or upgrade a known spell.
-3. **Attend Lessons** — Learn spells, unlock Fireball and Ice Shard upgrades, or train an existing family.
+3. **Attend Lessons** — Browse grouped attack, defense, healing, and training choices. Replacement previews show the damage bonuses they keep.
 4. **Face the Boss** — Preview the next boss and confirm or return to the hall.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
@@ -169,6 +169,10 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 
 ## Recent Updates
 
+- Grouped classroom lessons and clarified retained replacement bonuses.
+- Grouped the main hall menu, added combat turn labels, and moved boss details to a preview with confirmation.
+- Improved compact shop readability and added colored resource bars where supported.
+- Added a saving indicator and full save path; saves still use one manual slot.
 - Added carried-over bonus previews and a rare spellbook for one free family training level.
 - Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.

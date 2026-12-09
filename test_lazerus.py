@@ -521,6 +521,102 @@ class SaveTests(BaseGameTest):
         with open(self.save_path, encoding="utf-8") as save:
             self.assertTrue(json.load(save)["endless_mode"])
 
+    def test_tournament_unlock_and_opponent_mix(self):
+        with patch.object(game, "battle") as battle, patch.object(game, "ask") as ask:
+            game.tournament()
+        battle.assert_not_called()
+        ask.assert_not_called()
+        with patch.object(game.random, "choice", side_effect=lambda choices: choices[0]):
+            medium, first = game.tournament_opponent(1)
+            difficult, third = game.tournament_opponent(3)
+            _, later = game.tournament_opponent(11)
+        self.assertEqual((medium, difficult), ("medium", "difficult"))
+        self.assertGreater(third["hp"], first["hp"])
+        self.assertGreater(third["atk"], first["atk"])
+        self.assertGreater(later["hp"], first["hp"])
+        self.assertGreater(later["atk"], first["atk"])
+        third["atk"] += 2
+        self.assertEqual(game.TOURNAMENT_MONSTERS["difficult"][0]["atk"], 12)
+
+    def test_tournament_rewards_best_once_and_autosaves_after_retiring(self):
+        game.endless_mode, game.bosses_defeated = True, len(game.BOSS_NAMES)
+        game.save_game()
+        with patch.object(game, "ask", side_effect=["yes"] + ["yes"] * 9 + ["no"]), \
+             patch.object(game, "battle", return_value="victory") as battle:
+            game.tournament()
+        self.assertEqual(battle.call_count, 10)
+        self.assertTrue(all(call.kwargs["can_flee"] is False for call in battle.call_args_list))
+        self.assertEqual((game.tournament_best, game.player["gems"]), (10, 100))
+        with open(self.save_path, encoding="utf-8") as save:
+            self.assertEqual(json.load(save)["tournament_best"], 10)
+        with patch.object(game, "ask", side_effect=["yes", "no"]), \
+             patch.object(game, "battle", return_value="victory"):
+            game.tournament()
+        self.assertEqual((game.tournament_best, game.player["gems"]), (10, 100))
+        game.reset_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.tournament_best, 10)
+        self.assertEqual(game.bosses_defeated, len(game.BOSS_NAMES))
+
+    def test_tournament_all_milestones_and_recovery(self):
+        game.endless_mode, game.bosses_defeated = True, len(game.BOSS_NAMES)
+        game.mage.max_hp, game.mage.hp = 100, 1
+        game.mage.max_mana, game.mage.mana = 50, 0
+        def victory(*args, **kwargs):
+            return "victory"
+        with patch.object(game, "ask", side_effect=["yes"] + ["yes"] * 49 + ["no"]), \
+             patch.object(game, "battle", side_effect=victory):
+            game.tournament()
+        self.assertEqual((game.tournament_best, game.player["gems"]), (50, 850))
+        self.assertEqual((game.mage.hp, game.mage.mana), (100, 50))
+
+    def test_tournament_uses_combat_rewards_and_saves_them(self):
+        game.endless_mode, game.bosses_defeated = True, len(game.BOSS_NAMES)
+        enemy = {"name": "Target", "hp": 1, "atk": 1, "reward": 5}
+        with patch.object(game, "ask", side_effect=["yes", "2", "no"]), \
+             patch.object(game, "tournament_opponent", return_value=("medium", enemy)), \
+             patch.object(game.random, "randint", return_value=1):
+            game.tournament()
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        self.assertEqual((data["tournament_best"], data["player"]["gems"]), (1, 5))
+        self.assertEqual(data["mage"]["exp"], 5)
+
+    def test_tournament_defeat_returns_safely_and_saves_existing_best(self):
+        game.endless_mode, game.bosses_defeated = True, len(game.BOSS_NAMES)
+        game.tournament_best = 12
+        def defeat(*args, **kwargs):
+            game.mage.hp = -5
+            return "defeat"
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", side_effect=defeat):
+            game.tournament()
+        self.assertEqual(game.mage.hp, 1)
+        self.assertEqual(game.tournament_best, 12)
+        self.assertIn("Train harder and try again", self.output.getvalue())
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        game.validate_save(data)
+        self.assertEqual(data["tournament_best"], 12)
+
+    def test_tournament_migrates_old_saves_and_rejects_invalid_best(self):
+        game.save_game()
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        data["version"] = 2
+        del data["tournament_best"]
+        with open(self.save_path, "w", encoding="utf-8") as save:
+            json.dump(data, save)
+        game.tournament_best = 42
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.tournament_best, 0)
+        for invalid in (-1, True, None, "10"):
+            data["version"], data["tournament_best"] = 3, invalid
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                game.validate_save(data)
+
     def test_invalid_or_missing_save_does_not_change_progress(self):
         with patch.object(game, "ask", return_value="yes"):
             game.load_game()

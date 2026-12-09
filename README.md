@@ -23,6 +23,7 @@ Python packages are required.
 
 - 15-boss campaign with escalating encounters
 - Optional Endless Ascendant Mode after completing the campaign
+- Tournament Mode with escalating monster streaks and personal-best milestones
 - Turn-based combat with spells, items, status effects, bosses, and phase-two attacks
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
@@ -97,7 +98,13 @@ Enter the number for the menu option you want and press Enter.
 Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
 Boss progress remains available in **View Status**.
 
-Manual saving is available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Defeating a boss automatically updates this same save slot without an overwrite prompt; manual saves still ask before overwriting it. Quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
+Manual saving is available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Defeating a boss or ending a tournament run automatically overwrites this same slot without a prompt; manual saves still ask before overwriting it. Quitting or losing a non-tournament battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
+
+## Tournament Mode
+
+After completing the campaign and entering Endless Ascendant Mode, choose **Enter Tournament** in the hall. Fight a mix of medium and difficult monsters, with tougher encounters every third and tenth round and enemy strength increasing every five rounds. Each victory grants its normal EXP and gems. You can retire after any victory or continue; between rounds you recover 20% of maximum HP and mana (at least one point each). Items used and rewards earned carry over.
+
+Defeat ends the run and returns you safely to the hall with 1 HP. Your personal best is shown in **View Status** and saved with the rest of your progress when the run ends; an interrupted run is not saved until then. Reaching 10, 25, and 50 wins for the first time awards 100, 250, and 500 bonus gems respectively. These milestones also unlock optional Discord server roles.
 
 ## Discord Boss Roles
 
@@ -106,6 +113,10 @@ If your Discord server runs the Lazerus boss bot, save your game and use
 server role for each campaign boss defeated, including earlier bosses you
 haven't claimed yet. To claim the final boss, enter Endless Ascendant Mode
 after winning and save from the main hall.
+
+For tournament milestones, a server manager also runs `/setup-tournament-roles`;
+players can upload their latest save to `/claim-tournament-roles` to claim
+roles for 10, 25, and 50 wins. Older saves have a tournament best of zero.
 
 These are Discord **server roles**, not profile badges. Saves are editable, so
 roles are for fun rather than verified proof of victory. Your uploaded save is

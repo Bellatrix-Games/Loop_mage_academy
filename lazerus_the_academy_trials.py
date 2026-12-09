@@ -19,6 +19,7 @@ player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
 bosses_defeated = 0
 endless_mode = False
 spellbook_state = "unfound"
+tournament_best = 0
 
 
 def slow_print(text, delay=0.02):
@@ -303,6 +304,19 @@ MONSTERS = [
     {"name": "Cinderhide Orc", "hp": 14, "atk": 5, "reward": 12},
     {"name": "Rogue Arcanist", "hp": 16, "atk": 6, "reward": 16},
 ]
+TOURNAMENT_MILESTONES = {10: 100, 25: 250, 50: 500}
+TOURNAMENT_MONSTERS = {
+    "medium": (
+        {"name": "Runebound Sentinel", "hp": 65, "atk": 8, "reward": 25},
+        {"name": "Ashfang Stalker", "hp": 70, "atk": 9, "reward": 27},
+        {"name": "Vault Wraith", "hp": 75, "atk": 8, "reward": 28},
+    ),
+    "difficult": (
+        {"name": "Emberclaw Champion", "hp": 95, "atk": 12, "reward": 40, "special": "burn"},
+        {"name": "Glacial Revenant", "hp": 100, "atk": 11, "reward": 42, "special": "freeze"},
+        {"name": "Soulforge Titan", "hp": 110, "atk": 12, "reward": 45, "special": "heavy"},
+    ),
+}
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2), "Advanced Spark": (4, 6, "⚡", 3),
     "Searing Rune": (3, 5, "🔥", 3), "Mana Leech": (2, 4, "⚡", 4),
@@ -651,7 +665,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             dodge_active = False
         elif reflect_active:
             damage = enemy["atk"]
-            slow_print("Your barrier reflects one attack; the boss special is prevented.")
+            slow_print("Your barrier reflects one attack; the enemy's special is prevented.")
             enemy_hp -= damage
             hit_flash(damage)
             reflect_active = False
@@ -905,6 +919,7 @@ def show_status():
     print(f"HP: [{resource_bar(mage.hp, mage.max_hp, 'HP')}] {mage.hp}/{mage.max_hp}")
     print(f"Mana: [{resource_bar(mage.mana, mage.max_mana, 'Mana')}] {mage.mana}/{mage.max_mana}")
     slow_print(f"Gems: {player['gems']} | Bosses defeated: {bosses_defeated}")
+    slow_print(f"Tournament best: {tournament_best}")
     slow_print(f"Potions: {player['inventory']['potions']} | Scrolls: {len(player['inventory']['scrolls'])}")
     if spellbook_state == "held":
         slow_print("Old spellbook: use in the classroom after learning Fireball or Ice Shard")
@@ -954,8 +969,55 @@ def boss_battle():
     return "victory"
 
 
+def tournament_opponent(round_number):
+    difficulty = "difficult" if round_number % 3 == 0 or round_number % 10 == 0 else "medium"
+    opponent = random.choice(TOURNAMENT_MONSTERS[difficulty]).copy()
+    tier = (round_number - 1) // 5
+    opponent["hp"] += tier * 12
+    opponent["atk"] += tier
+    opponent["reward"] += tier * 3
+    return difficulty, opponent
+
+
+def tournament():
+    global tournament_best
+    if not endless_mode:
+        slow_print("Tournament Mode unlocks after completing the campaign and entering Endless Mode.")
+        return
+    slow_print("Tournament: fight until defeat or retire between rounds. Results autosave to your shared save slot.")
+    if not ask_yes_no("Enter the tournament? (yes/no)"):
+        return
+    streak = 0
+    while True:
+        difficulty, opponent = tournament_opponent(streak + 1)
+        slow_print(f"\nTournament round {streak + 1}: {opponent['name']} ({difficulty})")
+        slow_print(f"HP: {opponent['hp']} | Attack: {opponent['atk']}")
+        if battle(opponent, can_flee=False) != "victory":
+            mage.hp = 1
+            mage.burn_turns = mage.frozen_turns = 0
+            slow_print("The tournament ends in defeat. You return safely to the hall with 1 HP.")
+            lazerus_says("Train harder and try again. Even I had to fall before I could rise.")
+            break
+        streak += 1
+        if streak > tournament_best:
+            tournament_best = streak
+            if streak in TOURNAMENT_MILESTONES:
+                reward = TOURNAMENT_MILESTONES[streak]
+                player["gems"] += reward
+                slow_print(f"Tournament milestone: {streak} wins! Earned {reward} bonus gems.")
+        slow_print(f"Current streak: {streak} | Personal best: {tournament_best}")
+        if not ask_yes_no("Fight the next tournament opponent? (yes/no)"):
+            slow_print("You retire from the tournament and return to the hall.")
+            break
+        mage.hp = min(mage.max_hp, mage.hp + max(1, mage.max_hp // 5))
+        mage.mana = min(mage.max_mana, mage.mana + max(1, mage.max_mana // 5))
+        slow_print("Between rounds you recover 20% of your maximum HP and mana.")
+    slow_print(f"Tournament finished: {streak} wins. Personal best: {tournament_best}.")
+    save_game(automatic=True)
+
+
 def reset_game():
-    global bosses_defeated, endless_mode, spellbook_state
+    global bosses_defeated, endless_mode, spellbook_state, tournament_best
     mage.reset()
     player["gems"] = 0
     player["inventory"]["potions"] = 0
@@ -963,6 +1025,7 @@ def reset_game():
     bosses_defeated = 0
     endless_mode = False
     spellbook_state = "unfound"
+    tournament_best = 0
     for upgrade in spell_upgrades.values():
         upgrade["low"] = upgrade["high"] = 0
     for family in spell_training:
@@ -974,7 +1037,7 @@ def save_game(automatic=False):
         slow_print("Save cancelled.")
         return
     data = {
-        "version": 2,
+        "version": 3,
         "player": player,
         "mage": {
             "level": mage.level, "exp": mage.exp, "exp_to_next_level": mage.exp_to_next_level,
@@ -986,6 +1049,7 @@ def save_game(automatic=False):
         "spell_upgrades": spell_upgrades,
         "spell_training": spell_training,
         "spellbook_state": spellbook_state,
+        "tournament_best": tournament_best,
     }
     slow_print("Autosaving..." if automatic else "Saving...")
     temporary_path = None
@@ -1017,10 +1081,12 @@ def validate_save(data):
     def nonnegative(value):
         return type(value) is int and value >= 0
 
-    require(isinstance(data, dict) and type(data.get("version")) is int and data["version"] in (1, 2),
+    require(isinstance(data, dict) and type(data.get("version")) is int and data["version"] in (1, 2, 3),
             "Unsupported or missing save version.")
-    if data["version"] == 2:
+    if data["version"] >= 2:
         require(data.get("spellbook_state") in ("unfound", "held", "used"), "Invalid spellbook state.")
+    if data["version"] >= 3:
+        require(nonnegative(data.get("tournament_best")), "Invalid tournament best.")
     saved_player = data.get("player")
     saved_mage = data.get("mage")
     upgrades = data.get("spell_upgrades")
@@ -1057,7 +1123,7 @@ def validate_save(data):
 
 
 def load_game():
-    global bosses_defeated, endless_mode, spellbook_state
+    global bosses_defeated, endless_mode, spellbook_state, tournament_best
     if not ask_yes_no("Load the save and replace current progress? (yes/no)"):
         slow_print("Load cancelled.")
         return
@@ -1080,7 +1146,8 @@ def load_game():
     spell_upgrades.update(data["spell_upgrades"])
     spell_training.clear()
     spell_training.update(data["spell_training"])
-    spellbook_state = data["spellbook_state"] if data["version"] == 2 else "unfound"
+    spellbook_state = data["spellbook_state"] if data["version"] >= 2 else "unfound"
+    tournament_best = data["tournament_best"] if data["version"] >= 3 else 0
     slow_print(f"Game loaded from {SAVE_FILE}.")
 
 
@@ -1129,6 +1196,8 @@ def main_hall():
         slow_print("\nExplore and prepare\n1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss")
         slow_print("\nApprentice\n5. Rest (restore HP and Mana)\n6. View Status")
         slow_print("\nGame\n7. Quit Game\n8. Save Game\n9. Load Game")
+        if endless_mode:
+            slow_print("\nTournament\n10. Enter Tournament")
         choice = ask("Choose an option")
         if choice == "1":
             result = random_encounter()
@@ -1163,6 +1232,9 @@ def main_hall():
             continue
         elif choice == "9":
             load_game()
+            continue
+        elif choice == "10" and endless_mode:
+            tournament()
             continue
         else:
             slow_print("Invalid choice.")

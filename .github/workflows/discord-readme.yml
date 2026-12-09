@@ -11,33 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check webhook POST without sending a message
+      - name: Post README guide and updates
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        run: |
-          python - <<'PY'
-          import importlib.util
-          import json
-          import os
-          import re
-          from urllib.error import HTTPError
-          from urllib.request import Request, urlopen
-
-          spec = importlib.util.spec_from_file_location("poster", ".github/scripts/post_readme_to_discord.py")
-          poster = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(poster)
-          webhook = os.environ.get("DISCORD_WEBHOOK", "")
-          if not re.fullmatch(r"https://(?:discord\.com|discordapp\.com)/api/webhooks/\d+/[\w-]+", webhook):
-              raise SystemExit("Invalid webhook format")
-          request = Request(webhook + "?wait=true", data=b"{}", headers={
-              "Content-Type": "application/json", "User-Agent": poster.USER_AGENT,
-          })
-          try:
-              with urlopen(request, timeout=30):
-                  raise SystemExit("Unexpected success for an empty message")
-          except HTTPError as error:
-              response = json.load(error)
-              if error.code != 400 or response.get("code") != 50006:
-                  raise SystemExit(f"Unexpected Discord response: HTTP {error.code}")
-              print("Discord accepted the client and rejected the empty message as expected.")
-          PY
+        run: python .github/scripts/post_readme_to_discord.py

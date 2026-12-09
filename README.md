@@ -27,7 +27,7 @@ Python packages are required.
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
-- One manual save slot for campaign and Endless Mode progress
+- One save slot for campaign and Endless Mode progress, with manual saves and boss-victory autosaves
 - Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
@@ -97,7 +97,7 @@ Enter the number for the menu option you want and press Enter.
 Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
 Boss progress remains available in **View Status**.
 
-Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
+Manual saving is available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Defeating a boss automatically updates this same save slot without an overwrite prompt; manual saves still ask before overwriting it. Quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
 
 ## Discord Boss Roles
 
@@ -162,7 +162,7 @@ Lazerus is a warlock who died after tripping over his robes and falling into a v
 
 These are planned targets, not guaranteed release dates. Updates will be reviewed before being added to the game.
 
-- **December 21, 2026:** Achievements and critical hits with Lazerus's reactions.
+- **December 21, 2026:** Achievements, critical hits with Lazerus's reactions, and boss-victory autosaves to the existing save slot.
 - **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
 - **January 18, 2027:** Equipment slots, items, and rare boss drops.
 - **February 1, 2027:** Quests with progress tracking and rewards.
@@ -175,7 +175,8 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 - Grouped classroom lessons and clarified retained replacement bonuses.
 - Grouped the main hall menu, added combat turn labels, and moved boss details to a preview with confirmation.
 - Improved compact shop readability and added colored resource bars where supported.
-- Added a saving indicator and full save path; saves still use one manual slot.
+- Added autosaves after boss victories to the existing manual save slot.
+- Added a saving indicator and full save path; manual and automatic saves share one slot.
 - Added carried-over bonus previews and a rare spellbook for one free family training level.
 - Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.

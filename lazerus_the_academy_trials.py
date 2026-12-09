@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import tempfile
 import textwrap
 import time
 
@@ -838,19 +839,24 @@ def save_game():
         "spellbook_state": spellbook_state,
     }
     slow_print("Saving...")
+    temporary_path = None
     try:
-        text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-        temporary_path = SAVE_FILE + ".tmp"
-        with open(temporary_path, "w", encoding="utf-8") as save:
-            save.write(text)
+        directory = os.path.dirname(os.path.abspath(SAVE_FILE))
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as save:
+            temporary_path = save.name
+            json.dump(data, save, ensure_ascii=False, indent=2)
+            save.write("\n")
         os.replace(temporary_path, SAVE_FILE)
+        temporary_path = None
         slow_print(f"Game saved to {os.path.abspath(SAVE_FILE)}.")
-    except Exception as error:
+    except OSError as error:
         slow_print(f"Could not save game: {error}")
-        try:
-            os.unlink(SAVE_FILE + ".tmp")
-        except OSError:
-            pass
+    finally:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except OSError as error:
+                slow_print(f"Could not remove temporary save file {temporary_path}: {error}")
 
 
 def validate_save(data):

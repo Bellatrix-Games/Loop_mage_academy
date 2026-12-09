@@ -645,19 +645,27 @@ def random_encounter():
 
 
 def shop():
+    print()
     lazerus_banter(LAZERUS_SHOP_BANTER)
     prices = {
-        "1": (10, lambda: add_potion()),
-        "2": (8, lambda: add_scroll("Scroll of Flames")),
-        "3": (8, lambda: add_scroll("Scroll of Frost")),
-        "4": (10, lambda: add_scroll("Scroll of Thunder")),
+        "1": ("Potion", 10, lambda: add_potion()),
+        "2": ("Scroll of Flames", 8, lambda: add_scroll("Scroll of Flames")),
+        "3": ("Scroll of Frost", 8, lambda: add_scroll("Scroll of Frost")),
+        "4": ("Scroll of Thunder", 10, lambda: add_scroll("Scroll of Thunder")),
     }
     while True:
         slow_print(f"\n🏪 Academy Shop — Gems: {player['gems']}")
-        slow_print("1. Potion (10 gems)\n2. Scroll of Flames (8 gems)\n3. Scroll of Frost (8 gems)\n4. Scroll of Thunder (10 gems)\n5. Upgrade a spell (12 gems)\n6. Leave shop")
+        if slow_print is compact_print:
+            for index, (name, cost, _purchase) in prices.items():
+                compact_menu_entry(index, name, cost, [])
+            compact_menu_entry("5", "Upgrade a spell", 12, [])
+            print()
+            slow_print("6. Leave shop")
+        else:
+            slow_print("1. Potion (10 gems)\n2. Scroll of Flames (8 gems)\n3. Scroll of Frost (8 gems)\n4. Scroll of Thunder (10 gems)\n5. Upgrade a spell (12 gems)\n6. Leave shop")
         choice = ask("What would you like to buy")
         if choice in prices:
-            cost, purchase = prices[choice]
+            _name, cost, purchase = prices[choice]
             if player["gems"] < cost:
                 slow_print("Not enough gems!")
             else:
@@ -672,7 +680,10 @@ def shop():
                 slow_print("You have no upgradeable spells yet.")
                 continue
             for index, spell in enumerate(upgradeable, 1):
-                slow_print(f"{index}. {spell} — {describe_spell(spell)}")
+                if slow_print is compact_print:
+                    compact_menu_entry(index, spell, None, compact_spell_details(spell))
+                else:
+                    slow_print(f"{index}. {spell} — {describe_spell(spell)}")
             selected = ask("Choose a spell number")
             if not selected.isdigit() or not 1 <= int(selected) <= len(upgradeable):
                 slow_print("Invalid spell.")
@@ -688,8 +699,9 @@ def shop():
             slow_print("Invalid choice.")
 
 
-def compact_lesson(index, title, cost, details):
-    compact_print(f"\n{index}. {title} — {'free' if cost == 0 else f'{cost} gems'}")
+def compact_menu_entry(index, title, cost, details):
+    price = "" if cost is None else f" — {'free' if cost == 0 else f'{cost} gems'}"
+    compact_print(f"\n{index}. {title}{price}")
     for detail in details:
         print(textwrap.fill(
             detail, width=COMPACT_TEXT_WIDTH, initial_indent="   ", subsequent_indent="   ",
@@ -697,10 +709,37 @@ def compact_lesson(index, title, cost, details):
         ))
 
 
+def compact_spell_details(spell, inherited_from=None):
+    mana_cost = SPELL_DATA[spell][3]
+    spell_effect = describe_spell(spell, inherited_from=inherited_from).partition(" — costs ")[0]
+    if spell in DAMAGE_SPELLS:
+        low, high = spell_damage_range(spell, inherited_from=inherited_from)
+        details = [f"Damage: {low}-{high} | Mana: {mana_cost}"]
+        if spell in SPELL_EXTRA_EFFECTS:
+            details.append(f"Effect: {SPELL_EXTRA_EFFECTS[spell]}")
+        family = spell_family(spell)
+        if family:
+            details.append(f"Level {spell_training[family] + 1}")
+    else:
+        details = [f"Mana: {mana_cost}", spell_effect]
+    if inherited_from:
+        replacement = f"Replaces {inherited_from}"
+        if inherited_from in spell_upgrades:
+            upgrade = spell_upgrades[inherited_from]
+            replacement += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
+        family = spell_family(spell)
+        if family:
+            replacement += f" and family training +{spell_training[family]}"
+        details.append(replacement)
+    return details
+
+
 def lessons():
     global spellbook_state
+    print()
     lazerus_banter(LAZERUS_LESSON_BANTER)
     if spellbook_state == "unfound":
+        print()
         lazerus_says("Some creatures carry old spellbooks. Bring one here and we might learn something useful.")
     sale = [("Fireball", 8), ("Fireball II", 14), ("Fireball III", 22), ("Ice Shard", 8), ("Ice Shard II", 14), ("Ice Shard III", 22), ("Searing Rune", 6), ("Mana Leech", 6), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
     while True:
@@ -727,32 +766,17 @@ def lessons():
                 compact_details = [detail]
             else:
                 detail = describe_spell(spell, inherited_from=replacement)
-                spell_effect = detail.partition(" — costs ")[0]
-                mana_cost = SPELL_DATA[spell][3]
-                if spell in DAMAGE_SPELLS:
-                    low, high = spell_damage_range(spell, inherited_from=replacement)
-                    compact_details = [f"Damage: {low}-{high} | Mana: {mana_cost}"]
-                    if spell in SPELL_EXTRA_EFFECTS:
-                        compact_details.append(f"Effect: {SPELL_EXTRA_EFFECTS[spell]}")
-                    spell_family_name = spell_family(spell)
-                    if spell_family_name:
-                        compact_details.append(f"Level {spell_training[spell_family_name] + 1}")
-                else:
-                    compact_details = [f"Mana: {mana_cost}", spell_effect]
+                compact_details = compact_spell_details(spell, inherited_from=replacement)
                 if replacement:
                     detail += f" — replaces {replacement}"
-                    compact_replacement = f"Replaces {replacement}"
                     if replacement in spell_upgrades:
                         upgrade = spell_upgrades[replacement]
                         detail += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
-                        compact_replacement += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
                     spell_family_name = spell_family(spell)
                     if spell_family_name:
                         detail += f" and family training +{spell_training[spell_family_name]}"
-                        compact_replacement += f" and family training +{spell_training[spell_family_name]}"
-                    compact_details.append(compact_replacement)
             if slow_print is compact_print:
-                compact_lesson(index, spell, cost, compact_details)
+                compact_menu_entry(index, spell, cost, compact_details)
             else:
                 slow_print(f"{index}. Learn {spell} ({'free' if cost == 0 else f'{cost} gems'}) — {detail}")
         if spellbook_state == "held":
@@ -761,7 +785,7 @@ def lessons():
                     index = str(len(choices) + 1)
                     choices[index] = (f"Use spellbook for {family}", 0, family)
                     if slow_print is compact_print:
-                        compact_lesson(index, f"Use spellbook: train {family}", 0, [
+                        compact_menu_entry(index, f"Use spellbook: train {family}", 0, [
                             f"Train to Level {spell_training[family] + 2}; consumes book",
                         ])
                     else:

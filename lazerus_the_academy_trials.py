@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import sys
 import tempfile
 import textwrap
 import time
@@ -39,6 +40,27 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
     return filled * length + empty * (size - length)
 
 
+def supports_terminal_controls():
+    if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
+        return False
+    if os.name == "nt":
+        return bool(
+            os.environ.get("WT_SESSION")
+            or os.environ.get("ANSICON")
+            or os.environ.get("ConEmuANSI") == "ON"
+            or os.environ.get("TERM_PROGRAM") == "vscode"
+        )
+    return True
+
+
+def resource_bar(current, maximum, resource):
+    bar = make_bar(current, maximum)
+    if supports_terminal_controls() and not os.environ.get("NO_COLOR"):
+        color = "31" if resource == "HP" else "34"
+        return f"\033[{color}m{bar}\033[0m"
+    return bar
+
+
 _STANDARD_MAKE_BAR = make_bar
 
 
@@ -65,7 +87,7 @@ def animate_resource(label, old_value, new_value, maximum):
     steps = max(1, min(12, abs(new_value - old_value)))
     for step in range(steps + 1):
         value = round(old_value + (new_value - old_value) * step / steps)
-        print(f"\r{label}: [{make_bar(value, maximum)}] {value}/{maximum}", end="", flush=True)
+        print(f"\r{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}", end="", flush=True)
         time.sleep(0.04)
     print()
 
@@ -509,13 +531,20 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         chilled = mage.frozen_turns > 0
         if chilled:
             slow_print("❄️ You are chilled; your next action deals half damage.")
-        print(f"\nPlayer HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
-        print(f"Player Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
-        slow_print(f"{enemy['name']} HP: [{make_bar(enemy_hp, enemy['hp'])}] {enemy_hp}/{enemy['hp']}")
+        print(f"\nPlayer HP: [{resource_bar(mage.hp, mage.max_hp, 'HP')}] {mage.hp}/{mage.max_hp}")
+        print(f"Player Mana: [{resource_bar(mage.mana, mage.max_mana, 'Mana')}] {mage.mana}/{mage.max_mana}")
+        print(f"{enemy['name']} HP: [{resource_bar(enemy_hp, enemy['hp'], 'HP')}] {enemy_hp}/{enemy['hp']}")
         slow_print("\nChoose your action:\n1. Cast Spell\n2. Attack\n3. Use Item")
         if can_flee:
             slow_print("4. Run")
         action = ask("What will you do")
+        actions = {"1": "cast a spell", "2": "attack", "3": "use an item"}
+        if can_flee:
+            actions["4"] = "run"
+        if action in actions:
+            if supports_terminal_controls() and sys.stdin.isatty() and not os.environ.get("NO_COLOR"):
+                print("\033[2A\r\033[2K\033[1B\r\033[2K\033[1A\r", end="")
+            print(f"{player['name'] or 'The apprentice'} chose to {actions[action]}.")
         turn_used, effect = True, None
 
         if action == "1":
@@ -830,8 +859,8 @@ def show_status():
     slow_print("\n📊 Apprentice Status")
     slow_print(f"Name: {player['name'] or 'Unnamed Apprentice'}")
     slow_print(f"Level: {mage.level} | EXP: {mage.exp}/{mage.exp_to_next_level}")
-    print(f"HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
-    print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
+    print(f"HP: [{resource_bar(mage.hp, mage.max_hp, 'HP')}] {mage.hp}/{mage.max_hp}")
+    print(f"Mana: [{resource_bar(mage.mana, mage.max_mana, 'Mana')}] {mage.mana}/{mage.max_mana}")
     slow_print(f"Gems: {player['gems']} | Bosses defeated: {bosses_defeated}")
     slow_print(f"Potions: {player['inventory']['potions']} | Scrolls: {len(player['inventory']['scrolls'])}")
     if spellbook_state == "held":

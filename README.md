@@ -69,6 +69,11 @@ The game asks which display mode to use:
 - **Standard** — animated text, spell effects, boss warnings, and full-size status bars
 - **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; spell and boss animations are skipped
 
+On supported terminals, HP bars are red and mana bars are blue. Output without
+terminal color support stays uncolored; set `NO_COLOR=1` to disable color.
+After a combat choice, the game names the chosen action. Supported interactive
+terminals replace the numeric prompt with that message.
+
 ## How to Play
 
 Enter the number for the menu option you want and press Enter.

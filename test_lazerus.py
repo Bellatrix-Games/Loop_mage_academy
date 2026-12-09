@@ -57,6 +57,7 @@ class AnimationTests(BaseGameTest):
         with patch.object(game, "boss_warning", STANDARD_BOSS_WARNING), \
              patch.object(game, "slow_print", STANDARD_PRINT), \
              patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "ask", return_value="yes"), \
              patch.object(game, "battle", return_value="defeat") as battle:
             self.assertEqual(game.boss_battle(), "defeat")
         output = self.output.getvalue()
@@ -66,6 +67,7 @@ class AnimationTests(BaseGameTest):
 
     def test_compact_mode_skips_new_animations(self):
         with patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "ask", return_value="yes"), \
              patch.object(game, "battle", return_value="defeat"):
             game.cast_spell("Spark")
             game.boss_battle()
@@ -78,6 +80,56 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_hall_hides_boss_preview_and_groups_options(self):
+        for endless in (False, True):
+            with self.subTest(endless=endless):
+                self.output.seek(0)
+                self.output.truncate()
+                game.endless_mode = endless
+                with patch.object(game, "ask", return_value="7"):
+                    game.main_hall()
+                output = self.output.getvalue()
+                self.assertNotIn("Shadow Lord", output)
+                self.assertNotIn("Next challenge:", output)
+                self.assertIn("Explore and prepare\n1. Explore Hallway", output)
+                self.assertIn("\nApprentice\n5. Rest", output)
+                self.assertIn("\nGame\n7. Quit Game", output)
+
+    def test_boss_preview_can_be_cancelled_without_starting_combat(self):
+        with patch.object(game, "ask", side_effect=["4", "maybe", "no", "7"]), \
+             patch.object(game, "battle") as battle:
+            game.main_hall()
+        output = " ".join(self.output.getvalue().split())
+        self.assertEqual(self.output.getvalue().count("You enter the Academy Main Hall."), 2)
+        self.assertIn("Boss 1/15: Shadow Lord", output)
+        self.assertIn("HP: 40 | Attack: 7 | Reward: 30 EXP and gems", output)
+        self.assertIn("Special ability: cinder blast", output)
+        self.assertIn("Please answer yes or no", output)
+        self.assertEqual(game.bosses_defeated, 0)
+        battle.assert_not_called()
+
+    def test_status_still_shows_boss_progress(self):
+        game.bosses_defeated = 3
+        game.show_status()
+        self.assertIn("Bosses defeated: 3", self.output.getvalue())
+
+    def test_endless_boss_preview_and_confirmation(self):
+        game.bosses_defeated = len(game.BOSS_NAMES)
+        game.endless_mode = True
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", return_value="defeat") as battle:
+            self.assertEqual(game.boss_battle(), "defeat")
+        self.assertIn("Boss 16: Shadow Lord Ascendant 1", " ".join(self.output.getvalue().split()))
+        battle.assert_called_once()
+
+    def test_combat_turns_advance_only_after_a_used_turn(self):
+        with patch.object(game, "ask", side_effect=["invalid", "2", "4"]), \
+             patch.object(game.random, "randint", return_value=1):
+            self.assertEqual(game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1}), "fled")
+        output = self.output.getvalue()
+        self.assertEqual(output.count("--- Turn 1 ---"), 2)
+        self.assertEqual(output.count("--- Turn 2 ---"), 1)
+
     def test_combat_bars_use_distinct_colors_in_a_supported_terminal(self):
         with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
              patch.object(self.output, "isatty", return_value=True), \

@@ -526,8 +526,10 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
     enemy_burn_turns = enemy_burn_damage = enemy_frozen_turns = 0
     reflect_active = dodge_active = phase_two = False
     mage.burn_turns = mage.frozen_turns = 0
+    turn = 1
 
     while enemy_hp > 0 and mage.hp > 0:
+        slow_print(f"\n--- Turn {turn} ---")
         chilled = mage.frozen_turns > 0
         if chilled:
             slow_print("❄️ You are chilled; your next action deals half damage.")
@@ -662,6 +664,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             phase_two = True
             enemy["atk"] += 2
             slow_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.")
+        turn += 1
     return "defeat" if mage.hp <= 0 else "victory"
 
 
@@ -874,13 +877,18 @@ def show_status():
 def boss_battle():
     global bosses_defeated
     boss = next_boss_details()
-    lazerus_banter(LAZERUS_BOSS_BANTER)
-    boss_warning()
-    slow_print(f"\n💀 Boss {boss['number']}/15: {boss['name']} emerges!")
+    boss_number = f"{boss['number']}/{len(BOSS_NAMES)}" if boss["number"] <= len(BOSS_NAMES) else str(boss["number"])
+    slow_print(f"\n💀 Boss {boss_number}: {boss['name']}")
     slow_print(f"HP: {boss['hp']} | Attack: {boss['atk']} | Reward: {boss['reward']} EXP and gems")
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")
     if boss["number"] == 1:
         slow_print("Tip: Rest before the fight if you are not at full HP and mana. You can also prepare Reflect or use a potion.")
+    if not ask_yes_no("Face this boss? (yes/no)"):
+        slow_print("You return to the main hall.")
+        return "cancelled"
+    lazerus_banter(LAZERUS_BOSS_BANTER)
+    boss_warning()
+    slow_print(f"\n💀 {boss['name']} emerges!")
     result = battle(boss, can_flee=False, player_attack_range=(1, 2))
     if result != "victory":
         return result
@@ -1069,13 +1077,10 @@ def ask_yes_no(prompt):
 
 def main_hall():
     while True:
-        upcoming = next_boss_details()
         slow_print("\n🌌 Endless Ascendant Mode" if endless_mode else "\n🏛️ You enter the Academy Main Hall.")
-        if endless_mode:
-            slow_print(f"Next challenge: #{upcoming['number']} {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        else:
-            slow_print(f"Campaign boss {upcoming['number']}/15: {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game\n8. Save Game\n9. Load Game")
+        slow_print("\nExplore and prepare\n1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss")
+        slow_print("\nApprentice\n5. Rest (restore HP and Mana)\n6. View Status")
+        slow_print("\nGame\n7. Quit Game\n8. Save Game\n9. Load Game")
         choice = ask("Choose an option")
         if choice == "1":
             result = random_encounter()

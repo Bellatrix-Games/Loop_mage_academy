@@ -81,12 +81,15 @@ Enter the number for the menu option you want and press Enter.
 1. **Explore the Hallway** — Encounter monsters or receive Lazerus banter during a quiet moment.
 2. **Visit the Shop** — Buy potions and scrolls or upgrade a known spell.
 3. **Attend Lessons** — Learn spells, unlock Fireball and Ice Shard upgrades, or train an existing family.
-4. **Face the Boss** — Challenge the next boss in the campaign or Ascendant progression.
+4. **Face the Boss** — Preview the next boss and confirm or return to the hall.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
 8. **Save Game** — Save current progress in the single save slot.
 9. **Load Game** — Replace current progress with the saved game.
+
+Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
+Boss progress remains available in **View Status**.
 
 Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
 

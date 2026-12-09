@@ -77,6 +77,64 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_compact_shop_spaces_choices_and_preserves_purchases_and_upgrades(self):
+        game.player["gems"] = 30
+        with patch.object(game, "ask", side_effect=["1", "5", "1", "6"]), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.shop()
+        output = self.output.getvalue()
+        self.assertIn("1. Potion — 10 gems\n\n2. Scroll of Flames — 8 gems", output)
+        self.assertIn("5. Upgrade a spell — 12 gems\n\n6. Leave shop", output)
+        self.assertIn("1. Spark\n   Damage: 2-4 | Mana: 2", output)
+        self.assertEqual(game.player["inventory"]["potions"], 1)
+        self.assertEqual(game.player["gems"], 8)
+        self.assertEqual(game.spell_upgrades["Spark"], {"low": 1, "high": 1})
+
+    def test_shop_and_classroom_separate_lazerus_comments(self):
+        print("Previous menu")
+        with patch.object(game, "ask", return_value="6"), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.shop()
+        output = self.output.getvalue()
+        self.assertIn("Previous menu\n\n🧙 Lazerus:", output)
+        self.assertIn("join me in the vat.\"\n\n🏪 Academy Shop", output)
+
+        self.output.seek(0)
+        self.output.truncate()
+        print("Previous menu")
+        with patch.object(game, "ask", return_value="9"), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("Previous menu\n\n🧙 Lazerus:", output)
+        self.assertIn("teacher—I should know.\"\n\n🧙 Lazerus:", output)
+        self.assertIn("learn something useful.\"\n\n📘 Spell Classroom", output)
+
+    def test_compact_classroom_separates_spells_and_shows_costs_and_effects(self):
+        with patch.object(game, "ask", return_value="9"):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("1. Fireball — 8 gems\n   Damage: 4-7 | Mana: 4\n   Level 1\n\n"
+                      "2. Ice Shard — 8 gems\n   Damage: 3-6 | Mana: 3", output)
+        self.assertIn("3. Searing Rune — 6 gems\n   Damage: 3-5 | Mana: 3", output)
+        self.assertIn("apply 2 turns of 1-point burn", " ".join(output.split()))
+        self.assertIn("6. Reflect — free\n   Mana: 5\n   Reflect the next enemy attack", output)
+        self.assertIn("\n9. Leave classroom\n", output)
+
+    def test_compact_classroom_retains_inherited_bonuses_and_spellbook_option(self):
+        game.mage.spells = ["Spark", "Fireball"]
+        game.spell_upgrades["Fireball"] = {"low": 2, "high": 2}
+        game.spell_training["Fireball"] = 1
+        game.spellbook_state = "held"
+        with patch.object(game, "ask", side_effect=["11"]):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("1. Fireball II — 14 gems\n   Damage: 10-14 | Mana: 5\n   Level 2", output)
+        self.assertIn("Replaces Fireball; carries shop", output)
+        self.assertIn("bonus +2/+2 and family training +1", " ".join(output.split()))
+        self.assertIn("Use spellbook: train Fireball — free", output)
+        self.assertIn("consumes book", output)
+
     def test_battle_resource_bars_identify_owners_and_values(self):
         game.mage.hp = 7
         game.mage.mana = 4

@@ -14,6 +14,7 @@ import lazerus_the_academy_trials as game
 STANDARD_SPELL_EFFECT = game.spell_cast_effect
 STANDARD_BOSS_WARNING = game.boss_warning
 STANDARD_PRINT = game.slow_print
+STANDARD_RESOURCE = game.animate_resource
 
 
 class BaseGameTest(unittest.TestCase):
@@ -77,6 +78,58 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_combat_bars_use_distinct_colors_in_a_supported_terminal(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game, "ask", return_value="4"):
+            game.battle({"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 1})
+        output = self.output.getvalue()
+        self.assertIn(f"Player HP: [\033[31m{game.make_bar(10, 10)}\033[0m] 10/10", output)
+        self.assertIn(f"Player Mana: [\033[34m{game.make_bar(10, 10)}\033[0m] 10/10", output)
+        self.assertIn(f"Shadow Lord HP: [\033[31m{game.make_bar(40, 40)}\033[0m] 40/40", output)
+
+    def test_resource_animation_uses_color_but_plain_output_does_not(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.time, "sleep"):
+            STANDARD_RESOURCE("Mana", 4, 3, 10)
+        self.assertIn("\033[34m", self.output.getvalue())
+        self.output.seek(0)
+        self.output.truncate()
+        with patch.dict(os.environ, {"TERM": "xterm", "NO_COLOR": "1"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            game.show_status()
+        self.assertNotIn("\033[", self.output.getvalue())
+        self.output.seek(0)
+        self.output.truncate()
+        with patch.dict(os.environ, {"TERM": "dumb"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            game.show_status()
+        self.assertNotIn("\033[", self.output.getvalue())
+
+    def test_combat_choice_announces_player_action_and_ignores_invalid_choices(self):
+        game.mage.max_hp = game.mage.hp = 100
+        game.mage.spells = ["Spark"]
+        with patch.object(game, "ask", side_effect=["invalid", "1", "2", "2", "3", "4"]), \
+             patch.object(game.random, "randint", return_value=1):
+            game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1})
+        output = self.output.getvalue()
+        for action in ("cast a spell", "attack", "use an item", "run"):
+            self.assertIn(f"Apprentice chose to {action}.", output)
+        self.assertIn("Invalid action.", output)
+        self.assertEqual(output.count("Apprentice chose to"), 4)
+        self.assertNotIn("\033[", output)
+
+    def test_interactive_choice_replaces_prompt_and_fallback_names_apprentice(self):
+        game.player["name"] = ""
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(sys.stdin, "isatty", return_value=True), \
+             patch("builtins.input", return_value="4"):
+            game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1})
+        self.assertIn("\033[2A\r\033[2K\033[1B\r\033[2K\033[1A\r"
+                      "The apprentice chose to run.", self.output.getvalue())
+
     def test_battle_resource_bars_identify_owners_and_values(self):
         game.mage.hp = 7
         game.mage.mana = 4

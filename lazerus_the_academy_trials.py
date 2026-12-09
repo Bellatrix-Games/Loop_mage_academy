@@ -499,8 +499,8 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         chilled = mage.frozen_turns > 0
         if chilled:
             slow_print("❄️ You are chilled; your next action deals half damage.")
-        print(f"\nHP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
-        print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
+        print(f"\nPlayer HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
+        print(f"Player Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
         slow_print(f"{enemy['name']} HP: [{make_bar(enemy_hp, enemy['hp'])}] {enemy_hp}/{enemy['hp']}")
         slow_print("\nChoose your action:\n1. Cast Spell\n2. Attack\n3. Use Item")
         if can_flee:

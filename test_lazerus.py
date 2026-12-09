@@ -77,6 +77,20 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_battle_resource_bars_identify_owners_and_values(self):
+        game.mage.hp = 7
+        game.mage.mana = 4
+        with patch.object(game, "ask", return_value="4"):
+            self.assertEqual(
+                game.battle({"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 1}),
+                "fled",
+            )
+        output = self.output.getvalue()
+        self.assertIn(f"Player HP: [{game.make_bar(7, game.mage.max_hp)}] 7/{game.mage.max_hp}", output)
+        self.assertIn(f"Player Mana: [{game.make_bar(4, game.mage.max_mana)}] 4/{game.mage.max_mana}", output)
+        self.assertIn("Shadow Lord HP: [", output)
+        self.assertIn("] 40/40", output)
+
     def test_searing_rune_burn_stays_at_one_damage(self):
         game.mage.max_hp = game.mage.hp = 100
         game.mage.spells = ["Searing Rune"]

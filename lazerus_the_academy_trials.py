@@ -937,6 +937,7 @@ def save_game():
         "spell_training": spell_training,
         "spellbook_state": spellbook_state,
     }
+    slow_print("Saving...")
     temporary_path = None
     try:
         directory = os.path.dirname(os.path.abspath(SAVE_FILE))
@@ -946,7 +947,7 @@ def save_game():
             save.write("\n")
         os.replace(temporary_path, SAVE_FILE)
         temporary_path = None
-        slow_print(f"Game saved to {SAVE_FILE}.")
+        slow_print(f"Game saved to {os.path.abspath(SAVE_FILE)}.")
     except OSError as error:
         slow_print(f"Could not save game: {error}")
     finally:

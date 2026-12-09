@@ -25,7 +25,11 @@ jobs:
           webhook = os.environ.get("DISCORD_WEBHOOK", "")
           if not re.fullmatch(r"https://(?:discord\.com|discordapp\.com)/api/webhooks/\d+/[\w-]+", webhook):
               raise SystemExit("Invalid webhook format")
-          for name, headers in (("urllib default", {}), ("urllib curl user agent", {"User-Agent": "curl/8.5.0"})):
+          for name, headers in (
+              ("urllib default", {}),
+              ("urllib curl user agent", {"User-Agent": "curl/8.5.0"}),
+              ("urllib application user agent", {"User-Agent": "DiscordBot (https://github.com/Bellatrix-Games/lazerus_the_academy_trials, 1.0)"}),
+          ):
               try:
                   with urlopen(Request(webhook, headers=headers), timeout=30) as response:
                       print(f"{name}: HTTP {response.status}")

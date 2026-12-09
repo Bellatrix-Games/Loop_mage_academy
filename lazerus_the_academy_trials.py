@@ -741,6 +741,28 @@ def compact_menu_entry(index, title, cost, details):
         ))
 
 
+def replacement_details(spell, inherited_from):
+    if not inherited_from:
+        return []
+    details = [f"Replaces {inherited_from}"]
+    upgrade = spell_upgrades.get(inherited_from)
+    if upgrade and (upgrade["low"] or upgrade["high"]):
+        if upgrade["low"] == upgrade["high"]:
+            bonus = f"+{upgrade['low']} damage"
+        else:
+            bounds = []
+            if upgrade["low"]:
+                bounds.append(f"+{upgrade['low']} min")
+            if upgrade["high"]:
+                bounds.append(f"+{upgrade['high']} max")
+            bonus = f"{', '.join(bounds)} damage"
+        details.append(f"Shop bonus kept: {bonus}")
+    family = spell_family(spell)
+    if family and spell_training[family]:
+        details.append(f"Training kept: +{spell_training[family]} damage")
+    return details
+
+
 def compact_spell_details(spell, inherited_from=None):
     mana_cost = SPELL_DATA[spell][3]
     spell_effect = describe_spell(spell, inherited_from=inherited_from).partition(" — costs ")[0]
@@ -754,15 +776,7 @@ def compact_spell_details(spell, inherited_from=None):
             details.append(f"Level {spell_training[family] + 1}")
     else:
         details = [f"Mana: {mana_cost}", spell_effect]
-    if inherited_from:
-        replacement = f"Replaces {inherited_from}"
-        if inherited_from in spell_upgrades:
-            upgrade = spell_upgrades[inherited_from]
-            replacement += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
-        family = spell_family(spell)
-        if family:
-            replacement += f" and family training +{spell_training[family]}"
-        details.append(replacement)
+    details.extend(replacement_details(spell, inherited_from))
     return details
 
 
@@ -788,10 +802,22 @@ def lessons():
         for family in SPELL_FAMILIES:
             if any(s in mage.spells for s in SPELL_FAMILIES[family]):
                 available.append((f"Train {family}", 8 + spell_training[family] * 4, family))
-        slow_print("\n📘 Spell Classroom")
+        slow_print(f"\n📘 Spell Classroom — Gems: {player['gems']}")
         choices = {}
+        current_group = None
         for index, (spell, cost, family) in enumerate(available, 1):
             choices[str(index)] = (spell, cost, family)
+            if family:
+                group = "Training"
+            elif spell in ("Reflect", "Dodge"):
+                group = "Defense spells"
+            elif spell in ("Minor Mend", "Greater Restore"):
+                group = "Healing spells"
+            else:
+                group = "Attack spells"
+            if group != current_group:
+                slow_print(f"\n{group}")
+                current_group = group
             replacement = SPELL_REPLACEMENTS.get(spell)
             if family:
                 detail = f"Increase {family} damage to Level {spell_training[family] + 2}"
@@ -799,14 +825,8 @@ def lessons():
             else:
                 detail = describe_spell(spell, inherited_from=replacement)
                 compact_details = compact_spell_details(spell, inherited_from=replacement)
-                if replacement:
-                    detail += f" — replaces {replacement}"
-                    if replacement in spell_upgrades:
-                        upgrade = spell_upgrades[replacement]
-                        detail += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
-                    spell_family_name = spell_family(spell)
-                    if spell_family_name:
-                        detail += f" and family training +{spell_training[spell_family_name]}"
+                for replacement_detail in replacement_details(spell, replacement):
+                    detail += f" — {replacement_detail}"
             if slow_print is compact_print:
                 compact_menu_entry(index, spell, cost, compact_details)
             else:
@@ -814,6 +834,9 @@ def lessons():
         if spellbook_state == "held":
             for family in SPELL_FAMILIES:
                 if any(s in mage.spells for s in SPELL_FAMILIES[family]):
+                    if current_group != "Training":
+                        slow_print("\nTraining")
+                        current_group = "Training"
                     index = str(len(choices) + 1)
                     choices[index] = (f"Use spellbook for {family}", 0, family)
                     if slow_print is compact_print:

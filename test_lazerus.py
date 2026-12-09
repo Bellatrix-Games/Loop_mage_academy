@@ -219,11 +219,18 @@ class GameplayTests(BaseGameTest):
         with patch.object(game, "ask", return_value="9"):
             game.lessons()
         output = self.output.getvalue()
+        self.assertIn("Spell Classroom — Gems: 0", output)
+        self.assertIn("Attack spells\n\n1. Fireball", output)
+        self.assertIn("Defense spells\n\n6. Reflect", output)
+        self.assertIn("Healing spells\n\n8. Minor Mend", output)
         self.assertIn("1. Fireball — 8 gems\n   Damage: 4-7 | Mana: 4\n   Level 1\n\n"
                       "2. Ice Shard — 8 gems\n   Damage: 3-6 | Mana: 3", output)
         self.assertIn("3. Searing Rune — 6 gems\n   Damage: 3-5 | Mana: 3", output)
         self.assertIn("apply 2 turns of 1-point burn", " ".join(output.split()))
         self.assertIn("6. Reflect — free\n   Mana: 5\n   Reflect the next enemy attack", output)
+        self.assertIn("Replaces Spark", output)
+        self.assertNotIn("bonus kept", output)
+        self.assertNotIn("+0", output)
         self.assertIn("\n9. Leave classroom\n", output)
 
     def test_compact_classroom_retains_inherited_bonuses_and_spellbook_option(self):
@@ -235,8 +242,10 @@ class GameplayTests(BaseGameTest):
             game.lessons()
         output = self.output.getvalue()
         self.assertIn("1. Fireball II — 14 gems\n   Damage: 10-14 | Mana: 5\n   Level 2", output)
-        self.assertIn("Replaces Fireball; carries shop", output)
-        self.assertIn("bonus +2/+2 and family training +1", " ".join(output.split()))
+        self.assertIn("Replaces Fireball", output)
+        self.assertIn("Shop bonus kept: +2 damage", output)
+        self.assertIn("Training kept: +1 damage", output)
+        self.assertIn("\nTraining\n", output)
         self.assertIn("Use spellbook: train Fireball — free", output)
         self.assertIn("consumes book", output)
 
@@ -320,10 +329,24 @@ class GameplayTests(BaseGameTest):
             game.lessons()
         output = self.output.getvalue()
         self.assertIn("Fireball II (14 gems) — Deal 10-14 damage (Level 2) — costs 5 mana", output)
-        self.assertIn("replaces Fireball; carries shop bonus +2/+2 and family training +1", output)
+        self.assertIn("Replaces Fireball — Shop bonus kept: +2 damage — Training kept: +1 damage", output)
         self.assertIn("Deal 10-14 damage", game.describe_spell("Fireball II"))
         with patch.object(game.random, "randint", side_effect=lambda low, high: low):
             self.assertEqual(game.cast_spell("Fireball II")[1], 10)
+
+    def test_replacement_bonus_displays_only_nonzero_values(self):
+        game.spell_upgrades["Fireball"] = {"low": 0, "high": 3}
+        game.spell_training["Fireball"] = 0
+        details = game.compact_spell_details("Fireball II", inherited_from="Fireball")
+        self.assertIn("Damage: 7-14 | Mana: 5", details)
+        self.assertIn("Shop bonus kept: +3 max damage", details)
+        self.assertFalse(any("+0" in detail for detail in details))
+        self.assertFalse(any("Training kept" in detail for detail in details))
+        game.spell_upgrades["Fireball"] = {"low": 0, "high": 0}
+        game.spell_training["Fireball"] = 2
+        details = game.compact_spell_details("Fireball II", inherited_from="Fireball")
+        self.assertIn("Training kept: +2 damage", details)
+        self.assertFalse(any("Shop bonus kept" in detail for detail in details))
 
     def test_spellbook_drops_only_on_hallway_victory_at_one_percent(self):
         game.mage.spells = ["Spark"]

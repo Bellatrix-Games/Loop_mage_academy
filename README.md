@@ -67,7 +67,7 @@ available. On a mobile Python app, open and run
 The game asks which display mode to use:
 
 - **Standard** — animated text, spell effects, boss warnings, and full-size status bars
-- **Compact** — mobile-friendly wrapped text and shorter status bars; spell and boss animations are skipped
+- **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; spell and boss animations are skipped
 
 On supported terminals, HP bars are red and mana bars are blue. Output without
 terminal color support stays uncolored; set `NO_COLOR=1` to disable color.

@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 SECTIONS = ("How to Play", "Spell Progression", "Recent Updates", "Updates Coming Soon")
 README_URL = "https://github.com/Bellatrix-Games/lazerus_the_academy_trials#readme"
+USER_AGENT = "DiscordBot (https://github.com/Bellatrix-Games/lazerus_the_academy_trials, 1.0)"
 MAX_MESSAGE = 1900
 
 
@@ -47,7 +48,10 @@ def main():
     readme = Path("README.md").read_text(encoding="utf-8")
     for message in build_messages(readme):
         payload = json.dumps({"content": message, "allowed_mentions": {"parse": []}}).encode("utf-8")
-        request = Request(webhook + "?wait=true", data=payload, headers={"Content-Type": "application/json"})
+        request = Request(webhook + "?wait=true", data=payload, headers={
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        })
         with urlopen(request, timeout=30) as response:
             if response.status != 200:
                 raise ValueError(f"Discord returned HTTP {response.status}.")

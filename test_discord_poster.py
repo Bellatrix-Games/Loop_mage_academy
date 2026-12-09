@@ -36,6 +36,7 @@ class DiscordPosterTests(unittest.TestCase):
 
         def fake_open(request, timeout):
             self.assertTrue(request.full_url.endswith("?wait=true"))
+            self.assertEqual(request.get_header("User-agent"), poster.USER_AGENT)
             payloads.append(json.loads(request.data))
             return Response()
 

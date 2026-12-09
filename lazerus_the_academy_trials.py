@@ -290,36 +290,46 @@ SPELL_REPLACEMENTS = {
     "Ice Shard II": "Ice Shard", "Ice Shard III": "Ice Shard II",
     "Advanced Spark": "Spark", "Greater Restore": "Minor Mend",
 }
+SPELL_EXTRA_EFFECTS = {
+    "Searing Rune": "apply 2 turns of 1-point burn",
+    "Mana Leech": "restore 1 mana",
+}
 
 
 def spell_family(spell):
     return next((family for family, members in SPELL_FAMILIES.items() if spell in members), None)
 
 
+def spell_damage_range(spell, inherited_from=None):
+    low, high, _icon, _cost = SPELL_DATA[spell]
+    for source in (spell, inherited_from):
+        upgrade = spell_upgrades.get(source, {"low": 0, "high": 0})
+        low += upgrade["low"]
+        high += upgrade["high"]
+    family = spell_family(spell)
+    if family:
+        low += spell_training[family]
+        high += spell_training[family]
+    return low, high
+
+
 def describe_spell(spell, inherited_from=None):
     if spell not in SPELL_DATA:
         return "Unknown spell"
-    low, high, _icon, cost = SPELL_DATA[spell]
-    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
-    low += upgrade["low"]
-    high += upgrade["high"]
-    inherited = spell_upgrades.get(inherited_from, {"low": 0, "high": 0})
-    low += inherited["low"]
-    high += inherited["high"]
+    low, high = spell_damage_range(spell, inherited_from)
+    cost = SPELL_DATA[spell][3]
     special = {
         "Reflect": f"Reflect the next enemy attack — costs {cost} mana",
         "Dodge": f"Dodge the next enemy attack — costs {cost} mana",
         "Minor Mend": f"Restore 10% of maximum HP — costs {cost} mana",
         "Greater Restore": f"Restore HP to full — costs {cost} mana",
-        "Searing Rune": f"Deal {low}-{high} damage and apply 2 turns of 1-point burn — costs {cost} mana",
-        "Mana Leech": f"Deal {low}-{high} damage and restore 1 mana — costs {cost} mana",
+        "Searing Rune": f"Deal {low}-{high} damage and {SPELL_EXTRA_EFFECTS['Searing Rune']} — costs {cost} mana",
+        "Mana Leech": f"Deal {low}-{high} damage and {SPELL_EXTRA_EFFECTS['Mana Leech']} — costs {cost} mana",
     }
     if spell in special:
         return special[spell]
     family = spell_family(spell)
     if family:
-        low += spell_training[family]
-        high += spell_training[family]
         return f"Deal {low}-{high} damage (Level {spell_training[family] + 1}) — costs {cost} mana"
     return f"Deal {low}-{high} damage — costs {cost} mana"
 
@@ -678,6 +688,15 @@ def shop():
             slow_print("Invalid choice.")
 
 
+def compact_lesson(index, title, cost, details):
+    compact_print(f"\n{index}. {title} — {'free' if cost == 0 else f'{cost} gems'}")
+    for detail in details:
+        print(textwrap.fill(
+            detail, width=COMPACT_TEXT_WIDTH, initial_indent="   ", subsequent_indent="   ",
+            break_long_words=False, break_on_hyphens=False,
+        ))
+
+
 def lessons():
     global spellbook_state
     lazerus_banter(LAZERUS_LESSON_BANTER)
@@ -705,26 +724,53 @@ def lessons():
             replacement = SPELL_REPLACEMENTS.get(spell)
             if family:
                 detail = f"Increase {family} damage to Level {spell_training[family] + 2}"
+                compact_details = [detail]
             else:
                 detail = describe_spell(spell, inherited_from=replacement)
+                spell_effect = detail.partition(" — costs ")[0]
+                mana_cost = SPELL_DATA[spell][3]
+                if spell in DAMAGE_SPELLS:
+                    low, high = spell_damage_range(spell, inherited_from=replacement)
+                    compact_details = [f"Damage: {low}-{high} | Mana: {mana_cost}"]
+                    if spell in SPELL_EXTRA_EFFECTS:
+                        compact_details.append(f"Effect: {SPELL_EXTRA_EFFECTS[spell]}")
+                    spell_family_name = spell_family(spell)
+                    if spell_family_name:
+                        compact_details.append(f"Level {spell_training[spell_family_name] + 1}")
+                else:
+                    compact_details = [f"Mana: {mana_cost}", spell_effect]
                 if replacement:
                     detail += f" — replaces {replacement}"
+                    compact_replacement = f"Replaces {replacement}"
                     if replacement in spell_upgrades:
                         upgrade = spell_upgrades[replacement]
                         detail += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
+                        compact_replacement += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
                     spell_family_name = spell_family(spell)
                     if spell_family_name:
                         detail += f" and family training +{spell_training[spell_family_name]}"
-            slow_print(f"{index}. Learn {spell} ({'free' if cost == 0 else f'{cost} gems'}) — {detail}")
+                        compact_replacement += f" and family training +{spell_training[spell_family_name]}"
+                    compact_details.append(compact_replacement)
+            if slow_print is compact_print:
+                compact_lesson(index, spell, cost, compact_details)
+            else:
+                slow_print(f"{index}. Learn {spell} ({'free' if cost == 0 else f'{cost} gems'}) — {detail}")
         if spellbook_state == "held":
             for family in SPELL_FAMILIES:
                 if any(s in mage.spells for s in SPELL_FAMILIES[family]):
                     index = str(len(choices) + 1)
                     choices[index] = (f"Use spellbook for {family}", 0, family)
-                    slow_print(f"{index}. Use spellbook: train {family} to Level {spell_training[family] + 2} (free, consumes book)")
+                    if slow_print is compact_print:
+                        compact_lesson(index, f"Use spellbook: train {family}", 0, [
+                            f"Train to Level {spell_training[family] + 2}; consumes book",
+                        ])
+                    else:
+                        slow_print(f"{index}. Use spellbook: train {family} to Level {spell_training[family] + 2} (free, consumes book)")
             if not any(choice[0].startswith("Use spellbook") for choice in choices.values()):
                 slow_print("Your spellbook can train a family after you learn Fireball or Ice Shard.")
         leave = str(len(choices) + 1)
+        if slow_print is compact_print:
+            print()
         slow_print(f"{leave}. Leave classroom")
         choice = ask("Choose a lesson")
         if choice == leave:

@@ -77,6 +77,31 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_compact_classroom_separates_spells_and_shows_costs_and_effects(self):
+        with patch.object(game, "ask", return_value="9"):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("1. Fireball — 8 gems\n   Damage: 4-7 | Mana: 4\n   Level 1\n\n"
+                      "2. Ice Shard — 8 gems\n   Damage: 3-6 | Mana: 3", output)
+        self.assertIn("3. Searing Rune — 6 gems\n   Damage: 3-5 | Mana: 3", output)
+        self.assertIn("apply 2 turns of 1-point burn", " ".join(output.split()))
+        self.assertIn("6. Reflect — free\n   Mana: 5\n   Reflect the next enemy attack", output)
+        self.assertIn("\n9. Leave classroom\n", output)
+
+    def test_compact_classroom_retains_inherited_bonuses_and_spellbook_option(self):
+        game.mage.spells = ["Spark", "Fireball"]
+        game.spell_upgrades["Fireball"] = {"low": 2, "high": 2}
+        game.spell_training["Fireball"] = 1
+        game.spellbook_state = "held"
+        with patch.object(game, "ask", side_effect=["11"]):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("1. Fireball II — 14 gems\n   Damage: 10-14 | Mana: 5\n   Level 2", output)
+        self.assertIn("Replaces Fireball; carries shop", output)
+        self.assertIn("bonus +2/+2 and family training +1", " ".join(output.split()))
+        self.assertIn("Use spellbook: train Fireball — free", output)
+        self.assertIn("consumes book", output)
+
     def test_battle_resource_bars_identify_owners_and_values(self):
         game.mage.hp = 7
         game.mage.mana = 4

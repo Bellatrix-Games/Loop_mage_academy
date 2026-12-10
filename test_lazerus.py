@@ -587,6 +587,7 @@ class SaveTests(BaseGameTest):
         output = run_game("2\nNew Apprentice\n9\nyes\n6\n7\n")
         self.assertIn("Game loaded", output)
         self.assertIn("Name: Saved Apprentice", output)
+        self.assertIn("Welcome back, Saved Apprentice!", output)
 
     def test_load_after_defeat_and_restart(self):
         game.player["gems"] = 20

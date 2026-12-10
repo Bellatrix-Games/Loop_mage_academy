@@ -1120,6 +1120,7 @@ def load_game():
     spell_training.clear()
     spell_training.update(data["spell_training"])
     spellbook_state = data["spellbook_state"] if data["version"] == 2 else "unfound"
+    slow_print(f"Welcome back, {player['name']}!")
     slow_print(f"Game loaded from {SAVE_FILE}.")
 
 

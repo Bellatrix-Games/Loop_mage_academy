@@ -53,6 +53,16 @@ class AnimationTests(BaseGameTest):
         self.assertIn("Not enough mana", self.output.getvalue())
         sleep.assert_not_called()
 
+    def test_spell_mana_update_uses_max_mana(self):
+        game.mage.mana = game.mage.max_mana = 10
+        with patch.object(game, "animate_resource", STANDARD_RESOURCE), \
+             patch.object(game.time, "sleep"):
+            self.assertEqual(game.cast_spell("Reflect"), "reflect")
+        output = self.output.getvalue()
+        self.assertIn("Mana: [", output)
+        self.assertIn("] 5/10", output)
+        self.assertNotIn("5/100", output)
+
     def test_boss_warning_and_name_appear_before_battle(self):
         with patch.object(game, "boss_warning", STANDARD_BOSS_WARNING), \
              patch.object(game, "slow_print", STANDARD_PRINT), \

@@ -39,17 +39,17 @@ class AnimationTests(BaseGameTest):
         self.assertLess(output.index("Welcome to"), output.index("A magical trial awaits you..."))
         self.assertLess(output.index("A magical trial awaits you..."), output.index("I'm Lazerus."))
         self.assertEqual(sleep.call_count, 5)
-        self.assertTrue(all(call.args == (15,) for call in sleep.call_args_list))
+        self.assertTrue(all(call.args == (3,) for call in sleep.call_args_list))
         main_hall.assert_called_once()
 
-    def test_intro_pages_are_spaced_and_clear_after_fifteen_seconds(self):
+    def test_intro_pages_are_spaced_and_clear_after_three_seconds(self):
         with patch.object(game, "supports_interactive_console", return_value=True), \
              patch.object(game.time, "sleep") as sleep:
             game.show_intro_page("Welcome", "A magical trial awaits you...")
         output = self.output.getvalue()
         self.assertIn("Welcome\n\nA magical trial awaits you...", output)
         self.assertEqual(output.count("\033[2J\033[H"), 2)
-        sleep.assert_called_once_with(15)
+        sleep.assert_called_once_with(3)
 
     def test_intro_pages_stay_spaced_without_terminal_controls(self):
         with patch.object(game, "supports_interactive_console", return_value=False), \

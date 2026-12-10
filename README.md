@@ -97,7 +97,7 @@ Enter the number for the menu option you want and press Enter.
 Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
 Boss progress remains available in **View Status**.
 
-Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall.
+Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall. After a successful load, the game welcomes you back using your saved name.
 
 ## Discord Boss Roles
 

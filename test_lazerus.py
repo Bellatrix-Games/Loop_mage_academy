@@ -514,6 +514,7 @@ class SaveTests(BaseGameTest):
         self.assertEqual(game.player["name"], "Keep current progress")
         self.assertIn("Invalid spells", self.output.getvalue())
         self.assertIn("Expecting property name", " ".join(self.output.getvalue().split()))
+        self.assertNotIn("Welcome back", self.output.getvalue())
 
     def test_declined_overwrite_and_load_keep_progress(self):
         game.save_game()
@@ -522,6 +523,7 @@ class SaveTests(BaseGameTest):
             game.save_game()
             game.load_game()
         self.assertEqual(game.player["name"], "New progress")
+        self.assertNotIn("Welcome back", self.output.getvalue())
         with open(self.save_path, encoding="utf-8") as save:
             self.assertEqual(json.load(save)["player"]["name"], "Apprentice")
 
@@ -550,6 +552,14 @@ class SaveTests(BaseGameTest):
         output = run_game("2\nNew Apprentice\n9\nyes\n6\n7\n")
         self.assertIn("Game loaded", output)
         self.assertIn("Name: Saved Apprentice", output)
+        self.assertIn("Welcome back, Saved Apprentice!", output)
+
+    def test_load_greets_unnamed_apprentice(self):
+        game.player["name"] = ""
+        game.save_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertIn("Welcome back, Unnamed Apprentice!", self.output.getvalue())
 
     def test_load_after_defeat_and_restart(self):
         game.player["gems"] = 20

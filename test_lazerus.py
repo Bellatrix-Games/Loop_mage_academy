@@ -29,6 +29,38 @@ class BaseGameTest(unittest.TestCase):
 
 
 class AnimationTests(BaseGameTest):
+    def test_startup_presents_intro_pages_before_the_name_prompt_and_hall(self):
+        with patch.object(game, "supports_interactive_console", return_value=True), \
+             patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "ask", return_value="Elliot"), \
+             patch.object(game, "main_hall") as main_hall:
+            game.start_game()
+        output = self.output.getvalue()
+        self.assertLess(output.index("Welcome to"), output.index("A magical trial awaits you..."))
+        self.assertLess(output.index("A magical trial awaits you..."), output.index("I'm Lazerus."))
+        self.assertEqual(sleep.call_count, 5)
+        self.assertTrue(all(call.args == (15,) for call in sleep.call_args_list))
+        main_hall.assert_called_once()
+
+    def test_intro_pages_are_spaced_and_clear_after_fifteen_seconds(self):
+        with patch.object(game, "supports_interactive_console", return_value=True), \
+             patch.object(game.time, "sleep") as sleep:
+            game.show_intro_page("Welcome", "A magical trial awaits you...")
+        output = self.output.getvalue()
+        self.assertIn("Welcome\n\nA magical trial awaits you...", output)
+        self.assertEqual(output.count("\033[2J\033[H"), 2)
+        sleep.assert_called_once_with(15)
+
+    def test_intro_pages_stay_spaced_without_terminal_controls(self):
+        with patch.object(game, "supports_interactive_console", return_value=False), \
+             patch.object(game.time, "sleep") as sleep:
+            game.show_intro_page("Welcome")
+            game.show_intro_page("A magical trial awaits you...")
+        output = self.output.getvalue()
+        self.assertIn("Welcome\n\nA magical trial awaits you...", output)
+        self.assertNotIn("\033[", output)
+        sleep.assert_not_called()
+
     def test_standard_damage_spells_animate_before_damage(self):
         for spell, icon in (("Fireball", "🔥"), ("Ice Shard", "❄️"), ("Advanced Spark", "⚡")):
             with self.subTest(spell=spell):
@@ -207,6 +239,21 @@ class GameplayTests(BaseGameTest):
              patch.object(self.output, "isatty", return_value=True):
             game.show_status()
         self.assertNotIn("\033[", self.output.getvalue())
+
+    def test_windows_terminal_controls_enable_vt_without_known_environment_marker(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.os, "name", "nt"), \
+             patch.object(game, "_enable_windows_vt_mode", return_value=True) as enable_vt:
+            self.assertTrue(game.supports_terminal_controls())
+        enable_vt.assert_called_once()
+
+    def test_windows_terminal_controls_fall_back_when_vt_cannot_be_enabled(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.os, "name", "nt"), \
+             patch.object(game, "_enable_windows_vt_mode", return_value=False):
+            self.assertFalse(game.supports_terminal_controls())
 
     def test_combat_choice_announces_player_action_and_ignores_invalid_choices(self):
         game.mage.max_hp = game.mage.hp = 100

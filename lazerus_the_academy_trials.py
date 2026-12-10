@@ -11,6 +11,7 @@ GAME_NAME = "Lazerus: The Academy Trials"
 COMPACT_TEXT_WIDTH = 40
 COMPACT_BAR_SIZE = 6
 COMPACT_CREDIT_PAUSE = 0.0
+INTRO_PAGE_SECONDS = 15
 SAVE_FILE = "lazerus_save.json"
 SPELLBOOK_DROP_CHANCE = 0.01
 
@@ -40,21 +41,62 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
     return filled * length + empty * (size - length)
 
 
-def supports_terminal_controls():
+def _enable_windows_vt_mode():
+    try:
+        import ctypes
+        import msvcrt
+
+        handle = msvcrt.get_osfhandle(sys.stdout.fileno())
+        mode = ctypes.c_uint()
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        get_console_mode = kernel32.GetConsoleMode
+        get_console_mode.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint))
+        get_console_mode.restype = ctypes.c_int
+        set_console_mode = kernel32.SetConsoleMode
+        set_console_mode.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+        set_console_mode.restype = ctypes.c_int
+
+        if not get_console_mode(handle, ctypes.byref(mode)):
+            return False
+        return bool(set_console_mode(handle, mode.value | 0x0004))
+    except (AttributeError, ImportError, OSError, ValueError):
+        return False
+
+
+def supports_interactive_console():
     if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
         return False
     if os.name == "nt":
-        return bool(
-            os.environ.get("WT_SESSION")
-            or os.environ.get("ANSICON")
-            or os.environ.get("ConEmuANSI") == "ON"
-            or os.environ.get("TERM_PROGRAM") == "vscode"
-        )
+        return _enable_windows_vt_mode()
     return True
 
 
+def supports_terminal_controls():
+    return supports_interactive_console() and not os.environ.get("NO_COLOR")
+
+
+def clear_screen():
+    if not supports_interactive_console():
+        return False
+    print("\033[2J\033[H", end="", flush=True)
+    return True
+
+
+def show_intro_page(*lines):
+    interactive = clear_screen()
+    if not interactive:
+        print()
+    for index, line in enumerate(lines):
+        if index:
+            slow_print("")
+        slow_print(line)
+    if interactive:
+        time.sleep(INTRO_PAGE_SECONDS)
+        print("\033[2J\033[H", end="", flush=True)
+
+
 def accent_print(text, color):
-    if not supports_terminal_controls() or os.environ.get("NO_COLOR"):
+    if not supports_terminal_controls():
         slow_print(text)
         return
     print(f"\033[{color}m", end="", flush=True)
@@ -70,7 +112,7 @@ def section_header(title):
 
 def resource_bar(current, maximum, resource):
     bar = make_bar(current, maximum)
-    if supports_terminal_controls() and not os.environ.get("NO_COLOR"):
+    if supports_terminal_controls():
         color = "31" if resource == "HP" else "34"
         return f"\033[{color}m{bar}\033[0m"
     return bar
@@ -1166,12 +1208,12 @@ def main_hall():
 
 def start_game():
     reset_game()
-    slow_print(f"✨ Welcome to {GAME_NAME}!")
-    slow_print("A magical trial awaits you...")
+    show_intro_page(f"✨ Welcome to {GAME_NAME}!")
+    show_intro_page("A magical trial awaits you...")
     for line in LAZERUS_INTRO:
-        lazerus_says(line)
+        show_intro_page(f'🧙 Lazerus: "{line}"')
     player["name"] = ask("🧙 Lazerus: You'll help me, apprentice. First, what's your name?")
-    lazerus_says(f"{player['name']}, is it? Fine. Let's go cheat death.")
+    show_intro_page(f'🧙 Lazerus: "{player["name"]}, is it? Fine. Let\'s go cheat death."')
     main_hall()
 
 

@@ -64,10 +64,33 @@ On Windows, use `py lazerus_the_academy_trials.py` if `python3` is not
 available. On a mobile Python app, open and run
 `lazerus_the_academy_trials.py` from the extracted folder.
 
+### Optional graphical demo
+
+The separate visual demo shows an animated apprentice casting Spark at a
+training target. It uses the game's Spark damage range and mana cost, but is
+not the full combat system and does not read or change saved progress.
+The terminal game remains unchanged and does not require Pygame.
+
+On a desktop with Python and a graphical display, install Pygame and run:
+
+```bash
+python -m pip install pygame
+python visual_demo.py
+```
+
+On Windows, use `py` in place of `python` if needed. Click **Cast Spark** or
+press `1` or Space; click **Reset** or press `R` to try again. Close the window
+or press Escape to exit. Mobile Python apps may not support Pygame windows.
+
+### Terminal game
+
 The game asks which display mode to use:
 
 - **Standard** — animated text, spell effects, boss warnings, and full-size status bars
 - **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; spell and boss animations are skipped
+
+The opening story is shown one screen at a time, with a 15-second pause before
+each screen clears. The name prompt remains until you enter a name.
 
 The classroom groups attack, defense, healing, and training choices, and shows
 the gems available. Replacement spells list any shop or training damage bonuses
@@ -75,8 +98,10 @@ they keep; those bonuses are already included in the displayed damage range.
 
 The hall, shop, and classroom have distinct section headers. Victories and
 level-ups are highlighted in green, and phase-two warnings in yellow, on
-supported terminals. HP bars are red and mana bars are blue. Output without
-terminal color support stays uncolored; set `NO_COLOR=1` to disable color.
+supported terminals. HP bars are red and mana bars are blue. On Windows, the
+game enables ANSI colors when it detects an interactive console that supports
+them. Output without terminal color support stays uncolored; set `NO_COLOR=1`
+to disable color.
 After a combat choice, the game names the chosen action. Supported interactive
 terminals replace the numeric prompt with that message.
 

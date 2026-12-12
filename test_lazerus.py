@@ -93,25 +93,31 @@ class AnimationTests(BaseGameTest):
 class GameplayTests(BaseGameTest):
     def test_compact_opening_pauses_between_story_sections(self):
         snapshots = []
-        answers = iter(["", "", "Apprentice", ""])
+        answers = iter(["", "", "", "", "Apprentice", ""])
 
         def respond(prompt):
             snapshots.append((prompt, self.output.getvalue()))
             return next(answers)
 
         with patch("builtins.input", side_effect=respond), \
+             patch.object(game.time, "sleep") as sleep, \
              patch.object(game, "main_hall") as main_hall:
             game.start_game()
 
         self.assertEqual([prompt for prompt, _ in snapshots], [
             "\nPress Enter to continue...", "\nPress Enter to continue...",
+            "\nPress Enter to continue...", "\nPress Enter to continue...",
             " > ", "\nPress Enter to continue...",
         ])
         self.assertIn("I died once", " ".join(snapshots[0][1].split()))
-        self.assertNotIn("making soup", snapshots[0][1])
-        self.assertIn("making soup", snapshots[1][1])
-        self.assertNotIn("what's your name?", snapshots[1][1])
-        self.assertIn("Apprentice, is it?", snapshots[3][1])
+        self.assertIn('🧙 Lazerus:\n"', snapshots[0][1])
+        self.assertNotIn("Tripped over", snapshots[0][1])
+        self.assertIn("Tripped over", snapshots[1][1])
+        self.assertNotIn("making soup", snapshots[1][1])
+        self.assertIn("making soup", snapshots[2][1])
+        self.assertNotIn("what's your name?", snapshots[3][1])
+        self.assertIn("Apprentice, is it?", snapshots[5][1])
+        sleep.assert_any_call(0.015)
         main_hall.assert_called_once()
 
     def test_standard_opening_does_not_add_pauses(self):
@@ -702,8 +708,8 @@ class SaveTests(BaseGameTest):
                 cwd=self.directory.name, capture_output=True, timeout=10, check=True,
             ).stdout
 
-        self.assertIn("Game saved", run_game("2\n\n\nSaved Apprentice\n\n8\n7\n"))
-        output = run_game("2\n\n\nNew Apprentice\n\n9\nyes\n6\n7\n")
+        self.assertIn("Game saved", run_game("2\n\n\n\n\nSaved Apprentice\n\n8\n7\n"))
+        output = run_game("2\n\n\n\n\nNew Apprentice\n\n9\nyes\n6\n7\n")
         self.assertIn("Game loaded", output)
         self.assertIn("Name: Saved Apprentice", output)
         self.assertIn("Welcome back, Saved Apprentice!", output)

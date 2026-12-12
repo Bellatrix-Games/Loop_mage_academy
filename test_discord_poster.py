@@ -36,6 +36,7 @@ class DiscordPosterTests(unittest.TestCase):
 
         def fake_open(request, timeout):
             self.assertTrue(request.full_url.endswith("?wait=true"))
+            self.assertEqual(request.get_header("User-agent"), poster.USER_AGENT)
             payloads.append(json.loads(request.data))
             return Response()
 
@@ -43,8 +44,11 @@ class DiscordPosterTests(unittest.TestCase):
              patch.object(poster, "urlopen", side_effect=fake_open):
             poster.main()
         self.assertTrue(all(payload["allowed_mentions"] == {"parse": []} for payload in payloads))
-        self.assertTrue(any("1% chance" in payload["content"] for payload in payloads))
-        self.assertTrue(any("planned targets, not guaranteed" in payload["content"] for payload in payloads))
+        content = "\n".join(payload["content"] for payload in payloads)
+        self.assertIn("**Recent Updates**", content)
+        self.assertIn("Added section headers", content)
+        self.assertNotIn("**How to Play**", content)
+        self.assertNotIn("**Updates Coming Soon**", content)
 
     def test_rejects_github_endpoint_and_untrusted_hosts(self):
         for url in ("https://discord.com/api/webhooks/123/token/github",

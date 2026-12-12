@@ -7,8 +7,9 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-SECTIONS = ("How to Play", "Spell Progression", "Recent Updates", "Updates Coming Soon")
+SECTIONS = ("Recent Updates",)
 README_URL = "https://github.com/Bellatrix-Games/lazerus_the_academy_trials#readme"
+USER_AGENT = "DiscordBot (https://github.com/Bellatrix-Games/lazerus_the_academy_trials, 1.0)"
 MAX_MESSAGE = 1900
 
 
@@ -26,7 +27,7 @@ def build_messages(readme):
     missing = [title for title in SECTIONS if title not in sections]
     if missing:
         raise ValueError(f"README is missing sections: {', '.join(missing)}")
-    messages = [f"**Lazerus: The Academy Trials**\nGame guide and updates: {README_URL}"]
+    messages = [f"**Lazerus: The Academy Trials**\nWeekly game updates: {README_URL}"]
     for title in SECTIONS:
         text = f"**{title}**\n" + "\n".join(sections[title]).strip()
         while len(text) > MAX_MESSAGE:
@@ -47,11 +48,14 @@ def main():
     readme = Path("README.md").read_text(encoding="utf-8")
     for message in build_messages(readme):
         payload = json.dumps({"content": message, "allowed_mentions": {"parse": []}}).encode("utf-8")
-        request = Request(webhook + "?wait=true", data=payload, headers={"Content-Type": "application/json"})
+        request = Request(webhook + "?wait=true", data=payload, headers={
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+        })
         with urlopen(request, timeout=30) as response:
             if response.status != 200:
                 raise ValueError(f"Discord returned HTTP {response.status}.")
-    print("Posted the README guide and updates to Discord.")
+    print("Posted recent game updates to Discord.")
 
 
 if __name__ == "__main__":

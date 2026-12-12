@@ -1,4 +1,5 @@
 import contextlib
+import ctypes
 import io
 import json
 import os
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import lazerus_the_academy_trials as game
 
@@ -59,10 +60,21 @@ class AnimationTests(BaseGameTest):
         self.assertIn("Not enough mana", self.output.getvalue())
         sleep.assert_not_called()
 
+    def test_spell_mana_update_uses_max_mana(self):
+        game.mage.mana = game.mage.max_mana = 10
+        with patch.object(game, "animate_resource", STANDARD_RESOURCE), \
+             patch.object(game.time, "sleep"):
+            self.assertEqual(game.cast_spell("Reflect"), "reflect")
+        output = self.output.getvalue()
+        self.assertIn("Mana: [", output)
+        self.assertIn("] 5/10", output)
+        self.assertNotIn("5/100", output)
+
     def test_boss_warning_and_name_appear_before_battle(self):
         with patch.object(game, "boss_warning", STANDARD_BOSS_WARNING), \
              patch.object(game, "slow_print", STANDARD_PRINT), \
              patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "ask", return_value="yes"), \
              patch.object(game, "battle", side_effect=self.defeated_battle) as battle:
             self.assertEqual(game.boss_battle(), "defeat")
         output = self.output.getvalue()
@@ -72,6 +84,7 @@ class AnimationTests(BaseGameTest):
 
     def test_compact_mode_skips_new_animations(self):
         with patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "ask", return_value="yes"), \
              patch.object(game, "battle", side_effect=self.defeated_battle):
             game.cast_spell("Spark")
             game.boss_battle()
@@ -110,6 +123,12 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    @staticmethod
+    def defeated_battle(enemy, **kwargs):
+        kwargs["recap"].update(result="defeat", damage=0, reward=enemy["reward"],
+                               achievements_before=set())
+        return "defeat"
+
     def test_compact_opening_pauses_between_animated_story_beats(self):
         snapshots = []
         answers = iter(["", "", "", "", "Apprentice", "", "no"])
@@ -187,6 +206,266 @@ class GameplayTests(BaseGameTest):
         self.assertTrue(game.achievements["first_critical"])
         self.assertIn("A Critical First", " ".join(self.output.getvalue().split()))
 
+    def test_windows_console_enables_colors_for_resources_and_notifications(self):
+        kernel32 = MagicMock()
+        kernel32.GetStdHandle.return_value = 123
+        kernel32.GetConsoleMode.side_effect = lambda handle, mode: setattr(mode._obj, "value", 3) or 1
+        kernel32.SetConsoleMode.return_value = 1
+        with patch.object(game.os, "name", "nt"), \
+             patch.object(ctypes, "windll", create=True) as windll, \
+             patch.dict(os.environ, {}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            windll.kernel32 = kernel32
+            game.show_status()
+            game.accent_print("Warning", "33")
+        output = self.output.getvalue()
+        self.assertIn("HP: [\033[31m", output)
+        self.assertIn("Mana: [\033[34m", output)
+        self.assertIn("\033[33mWarning", output)
+        kernel32.SetConsoleMode.assert_called_with(123, 7)
+
+    def test_windows_console_falls_back_when_ansi_cannot_be_enabled(self):
+        kernel32 = MagicMock()
+        kernel32.GetConsoleMode.return_value = 0
+        with patch.object(game.os, "name", "nt"), \
+             patch.object(ctypes, "windll", create=True) as windll, \
+             patch.dict(os.environ, {}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            windll.kernel32 = kernel32
+            game.show_status()
+            game.accent_print("Warning", "33")
+        self.assertNotIn("\033[", self.output.getvalue())
+        kernel32.SetConsoleMode.assert_not_called()
+
+    def test_windows_console_does_not_reset_an_enabled_mode(self):
+        kernel32 = MagicMock()
+        kernel32.GetConsoleMode.side_effect = lambda handle, mode: setattr(mode._obj, "value", 7) or 1
+        with patch.object(ctypes, "windll", create=True) as windll:
+            windll.kernel32 = kernel32
+            self.assertTrue(game.enable_windows_terminal_controls())
+        kernel32.SetConsoleMode.assert_not_called()
+
+    def test_highlights_keep_compact_text_wrapped_and_reset_color(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.award_victory({"name": "Target", "reward": 10})
+        output = self.output.getvalue()
+        self.assertIn("\033[32m\n🏆 Victory!", output)
+        self.assertIn("\033[32m\n✨ You reached Level 2!", output)
+        self.assertIn("\033[32mReward: 10 EXP and 10 gems!", output)
+        self.assertEqual(output.count("\033[32m"), output.count("\033[0m"))
+        plain = re.sub(r"\033\[[0-9;]*m", "", output)
+        self.assertTrue(all(len(line) <= game.COMPACT_TEXT_WIDTH for line in plain.splitlines()))
+        self.assertEqual(game.player["gems"], 10)
+
+    def test_warning_highlight_respects_no_color_and_plain_output(self):
+        for environment, is_tty, expected_color in (
+            ({"TERM": "xterm"}, True, True),
+            ({"TERM": "xterm", "NO_COLOR": "1"}, True, False),
+            ({"TERM": "dumb"}, True, False),
+            ({"TERM": "xterm"}, False, False),
+        ):
+            with self.subTest(environment=environment, is_tty=is_tty):
+                self.output.seek(0)
+                self.output.truncate()
+                with patch.dict(os.environ, environment, clear=True), \
+                     patch.object(self.output, "isatty", return_value=is_tty):
+                    game.accent_print("⚠️ Phase two", "33")
+                output = self.output.getvalue()
+                self.assertIn("⚠️ Phase two", output)
+                self.assertEqual("\033[33m" in output, expected_color)
+
+    def test_level_up_banter_only_on_milestones(self):
+        game.mage.level = 3
+        game.mage.level_up()
+        self.assertNotIn("Splendid progress", self.output.getvalue())
+        game.mage.level_up()
+        self.assertIn("Splendid progress", self.output.getvalue())
+
+    def test_boss_phase_two_is_highlighted(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game, "ask", side_effect=["2", "4"]), \
+             patch.object(game.random, "randint", return_value=2), \
+             patch.object(game.random, "random", return_value=0.9):
+            self.assertEqual(game.battle({"name": "Target", "hp": 4, "atk": 1,
+                                          "reward": 1, "special": "heavy"}), "fled")
+        self.assertIn("\033[33m\n⚠️ Target enters phase two!", self.output.getvalue())
+
+    def test_hall_hides_boss_preview_and_groups_options(self):
+        for endless in (False, True):
+            with self.subTest(endless=endless):
+                self.output.seek(0)
+                self.output.truncate()
+                game.endless_mode = endless
+                with patch.object(game, "ask", return_value="7"):
+                    game.main_hall()
+                output = self.output.getvalue()
+                self.assertNotIn("Shadow Lord", output)
+                self.assertNotIn("Next challenge:", output)
+                self.assertIn("--------------------\n\nExplore and prepare", output)
+                self.assertIn("Explore and prepare\n1. Explore Hallway", output)
+                self.assertIn("\nApprentice\n5. Rest", output)
+                self.assertIn("\nGame\n7. Quit Game", output)
+
+    def test_boss_preview_can_be_cancelled_without_starting_combat(self):
+        with patch.object(game, "ask", side_effect=["4", "maybe", "no", "7"]), \
+             patch.object(game, "battle") as battle:
+            game.main_hall()
+        output = " ".join(self.output.getvalue().split())
+        self.assertEqual(self.output.getvalue().count("You enter the Academy Main Hall."), 2)
+        self.assertIn("Boss 1/15: Shadow Lord", output)
+        self.assertIn("HP: 40 | Attack: 7 | Reward: 30 EXP and gems", output)
+        self.assertIn("Special ability: cinder blast", output)
+        self.assertIn("Please answer yes or no", output)
+        self.assertEqual(game.bosses_defeated, 0)
+        battle.assert_not_called()
+
+    def test_status_still_shows_boss_progress(self):
+        game.bosses_defeated = 3
+        game.show_status()
+        self.assertIn("Bosses defeated: 3", self.output.getvalue())
+
+    def test_endless_boss_preview_and_confirmation(self):
+        game.bosses_defeated = len(game.BOSS_NAMES)
+        game.endless_mode = True
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", side_effect=self.defeated_battle) as battle:
+            self.assertEqual(game.boss_battle(), "defeat")
+        self.assertIn("Boss 16: Shadow Lord Ascendant 1", " ".join(self.output.getvalue().split()))
+        battle.assert_called_once()
+
+    def test_combat_turns_advance_only_after_a_used_turn(self):
+        with patch.object(game, "ask", side_effect=["invalid", "2", "4"]), \
+             patch.object(game.random, "randint", return_value=1):
+            self.assertEqual(game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1}), "fled")
+        output = self.output.getvalue()
+        self.assertEqual(output.count("--- Turn 1 ---"), 2)
+        self.assertEqual(output.count("--- Turn 2 ---"), 1)
+
+    def test_combat_bars_use_distinct_colors_in_a_supported_terminal(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game, "ask", return_value="4"):
+            game.battle({"name": "Shadow Lord", "hp": 40, "atk": 7, "reward": 1})
+        output = self.output.getvalue()
+        self.assertIn(f"Player HP: [\033[31m{game.make_bar(10, 10)}\033[0m] 10/10", output)
+        self.assertIn(f"Player Mana: [\033[34m{game.make_bar(10, 10)}\033[0m] 10/10", output)
+        self.assertIn(f"Shadow Lord HP: [\033[31m{game.make_bar(40, 40)}\033[0m] 40/40", output)
+
+    def test_resource_animation_uses_color_but_plain_output_does_not(self):
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(game.time, "sleep"):
+            STANDARD_RESOURCE("Mana", 4, 3, 10)
+        self.assertIn("\033[34m", self.output.getvalue())
+        self.output.seek(0)
+        self.output.truncate()
+        with patch.dict(os.environ, {"TERM": "xterm", "NO_COLOR": "1"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            game.show_status()
+        self.assertNotIn("\033[", self.output.getvalue())
+        self.output.seek(0)
+        self.output.truncate()
+        with patch.dict(os.environ, {"TERM": "dumb"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            game.show_status()
+        self.assertNotIn("\033[", self.output.getvalue())
+
+    def test_combat_choice_announces_player_action_and_ignores_invalid_choices(self):
+        game.mage.max_hp = game.mage.hp = 100
+        game.mage.spells = ["Spark"]
+        with patch.object(game, "ask", side_effect=["invalid", "1", "2", "2", "3", "4"]), \
+             patch.object(game.random, "randint", return_value=1):
+            game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1})
+        output = self.output.getvalue()
+        for action in ("cast a spell", "attack", "use an item", "run"):
+            self.assertIn(f"Apprentice chose to {action}.", output)
+        self.assertIn("Invalid action.", output)
+        self.assertEqual(output.count("Apprentice chose to"), 4)
+        self.assertNotIn("\033[", output)
+
+    def test_interactive_choice_replaces_prompt_and_fallback_names_apprentice(self):
+        game.player["name"] = ""
+        with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True), \
+             patch.object(sys.stdin, "isatty", return_value=True), \
+             patch("builtins.input", return_value="4"):
+            game.battle({"name": "Target", "hp": 50, "atk": 1, "reward": 1})
+        self.assertIn("\033[2A\r\033[2K\033[1B\r\033[2K\033[1A\r"
+                      "The apprentice chose to run.", self.output.getvalue())
+
+    def test_compact_shop_spaces_choices_and_preserves_purchases_and_upgrades(self):
+        game.player["gems"] = 30
+        with patch.object(game, "ask", side_effect=["1", "5", "1", "6"]), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.shop()
+        output = self.output.getvalue()
+        self.assertIn("🏪 Academy Shop — Gems: 30\n--------------------", output)
+        self.assertIn("1. Potion — 10 gems\n\n2. Scroll of Flames — 8 gems", output)
+        self.assertIn("5. Upgrade a spell — 12 gems\n\n6. Leave shop", output)
+        self.assertIn("1. Spark\n   Damage: 2-4 | Mana: 2", output)
+        self.assertEqual(game.player["inventory"]["potions"], 1)
+        self.assertEqual(game.player["gems"], 8)
+        self.assertEqual(game.spell_upgrades["Spark"], {"low": 1, "high": 1})
+
+    def test_shop_and_classroom_separate_lazerus_comments(self):
+        print("Previous menu")
+        with patch.object(game, "ask", return_value="6"), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.shop()
+        output = self.output.getvalue()
+        self.assertIn("Previous menu\n\n🧙 Lazerus:", output)
+        self.assertIn("join me in the vat.\"\n\n🏪 Academy Shop", output)
+
+        self.output.seek(0)
+        self.output.truncate()
+        print("Previous menu")
+        with patch.object(game, "ask", return_value="9"), \
+             patch.object(game.random, "choice", side_effect=lambda lines: lines[0]):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("Previous menu\n\n🧙 Lazerus:", output)
+        self.assertIn("teacher—I should know.\"\n\n🧙 Lazerus:", output)
+        self.assertIn("learn something useful.\"\n\n📘 Spell Classroom", output)
+
+    def test_compact_classroom_separates_spells_and_shows_costs_and_effects(self):
+        with patch.object(game, "ask", return_value="9"):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("Spell Classroom — Gems: 0", output)
+        self.assertIn("Spell Classroom — Gems: 0\n--------------------", output)
+        self.assertIn("Attack spells\n\n1. Fireball", output)
+        self.assertIn("Defense spells\n\n6. Reflect", output)
+        self.assertIn("Healing spells\n\n8. Minor Mend", output)
+        self.assertIn("1. Fireball — 8 gems\n   Damage: 4-7 | Mana: 4", output)
+        self.assertIn("2. Ice Shard — 8 gems\n   Damage: 3-6 | Mana: 3", output)
+        self.assertIn("3. Searing Rune — 6 gems\n   Damage: 3-5 | Mana: 3", output)
+        self.assertIn("apply 2 turns of 1-point burn", " ".join(output.split()))
+        self.assertIn("6. Reflect — free\n   Mana: 5\n   Reflect the next enemy attack", output)
+        self.assertIn("Replaces Spark", output)
+        self.assertNotIn("bonus kept", output)
+        self.assertNotIn("+0", output)
+        self.assertIn("\n9. Leave classroom\n", output)
+
+    def test_compact_classroom_retains_inherited_bonuses_and_spellbook_option(self):
+        game.mage.spells = ["Spark", "Fireball"]
+        game.spell_upgrades["Fireball"] = {"low": 2, "high": 2}
+        game.spell_training["Fireball"] = 1
+        game.spellbook_state = "held"
+        with patch.object(game, "ask", side_effect=["11"]):
+            game.lessons()
+        output = self.output.getvalue()
+        self.assertIn("1. Inferno — 14 gems\n   Damage: 10-14 | Mana: 5", output)
+        self.assertIn("Level 2", output)
+        self.assertIn("Replaces Fireball", output)
+        self.assertIn("Shop bonus kept: +2 damage", output)
+        self.assertIn("Training kept: +1 damage", output)
+        self.assertIn("\nTraining\n", output)
+        self.assertIn("Use spellbook: train Fireball — free", output)
+        self.assertIn("consumes book", output)
+
     def test_battle_resource_bars_identify_owners_and_values(self):
         game.mage.hp = 7
         game.mage.mana = 4
@@ -242,14 +521,93 @@ class GameplayTests(BaseGameTest):
         game.spell_upgrades["Fireball"] = {"low": 2, "high": 2}
         with patch.object(game, "ask", side_effect=["1", "10"]):
             game.lessons()
-        self.assertIn("Fireball II", game.mage.spells)
-        self.assertEqual(game.spell_upgrades["Fireball II"], {"low": 2, "high": 2})
+        self.assertIn("Inferno", game.mage.spells)
+        self.assertEqual(game.spell_upgrades["Inferno"], {"low": 2, "high": 2})
         self.assertEqual(game.spell_upgrades["Fireball"], {"low": 0, "high": 0})
 
     def test_special_spell_descriptions_include_upgrades(self):
         for spell, expected in (("Searing Rune", "6-8"), ("Mana Leech", "5-7")):
             game.spell_upgrades[spell] = {"low": 3, "high": 3}
             self.assertIn(expected, game.describe_spell(spell))
+
+    def test_training_keeps_current_spell_and_replacements_keep_training(self):
+        game.mage.spells = ["Spark", "Fireball"]
+        game.player["gems"] = 100
+        with patch.object(game, "ask", side_effect=["9", "1", "10"]), \
+             patch.object(game, "slow_print", print):
+            game.lessons()
+        self.assertIn("Train Fireball (8 gems) — Add +1 damage to Fireball", self.output.getvalue())
+        self.assertIn("Replaces Fireball", self.output.getvalue())
+        self.assertIn("Add +1 damage to Inferno", self.output.getvalue())
+        self.assertEqual(game.mage.spells, ["Spark", "Inferno"])
+        self.assertEqual(game.spell_damage_range("Inferno"), (8, 12))
+
+    def test_ice_replacement_keeps_training_and_shop_upgrades(self):
+        game.mage.spells = ["Spark", "Ice Shard"]
+        game.spell_training["Ice Shard"] = 1
+        game.spell_upgrades["Ice Shard"] = {"low": 2, "high": 2}
+        game.player["gems"] = 14
+        with patch.object(game, "ask", side_effect=["2", "10"]), \
+             patch.object(game, "slow_print", print):
+            game.lessons()
+        self.assertIn("Learn Glacial Spike", self.output.getvalue())
+        self.assertIn("Replaces Ice Shard", self.output.getvalue())
+        self.assertIn("Add +1 damage to Glacial Spike", self.output.getvalue())
+        self.assertEqual(game.mage.spells, ["Spark", "Glacial Spike"])
+        self.assertEqual(game.spell_damage_range("Glacial Spike"), (9, 13))
+
+    def test_distinct_replacement_effects_work_in_battle(self):
+        for spell, expected, count in (("Inferno", "Burning deals 3 damage", 3),
+                                       ("Glacial Spike", "weakened attack deals 2 damage", 2)):
+            with self.subTest(spell=spell):
+                game.reset_game()
+                game.mage.max_hp = game.mage.hp = 100
+                game.mage.spells = [spell]
+                self.output.seek(0)
+                self.output.truncate()
+                with patch.object(game, "ask", side_effect=["1", "1", "2", "2", "4"]), \
+                     patch.object(game.random, "randint", side_effect=lambda low, high: low):
+                    self.assertEqual(game.battle({"name": "Target", "hp": 100, "atk": 4, "reward": 1}), "fled")
+                self.assertEqual(" ".join(self.output.getvalue().split()).count(expected), count)
+
+    def test_rare_scrolls_drop_once_each_only_from_hallway_victories(self):
+        game.spellbook_state = "used"
+        enemy = {"name": "Target", "reward": 1}
+        with patch.object(game.random, "random", return_value=0.001), \
+             patch.object(game.random, "choice", side_effect=lambda items: items[0]):
+            game.award_victory(enemy, spellbook_drop=True)
+        self.assertEqual(game.rare_scrolls_found, [])
+        with patch.object(game.random, "random", return_value=0.0009), \
+             patch.object(game.random, "choice", side_effect=lambda items: items[0]):
+            game.award_victory(enemy)
+            self.assertEqual(game.rare_scrolls_found, [])
+            game.award_victory(enemy, spellbook_drop=True)
+            game.award_victory(enemy, spellbook_drop=True)
+            game.award_victory(enemy, spellbook_drop=True)
+        self.assertEqual(game.rare_scrolls_found, list(game.RARE_SCROLLS))
+        self.assertEqual(game.player["inventory"]["scrolls"], list(game.RARE_SCROLLS))
+        with patch.object(game, "ask", side_effect=["2", "1"]), \
+             patch.object(game.random, "randint", return_value=16):
+            self.assertEqual(game.use_item(chilled=True), ("damage", 8, ("burn", 2, 1)))
+        self.assertEqual(game.player["inventory"]["scrolls"], ["Scroll of Blizzard"])
+        self.assertEqual(game.rare_scrolls_found, list(game.RARE_SCROLLS))
+        self.assertIn("12-16 damage; burn for 1 damage", " ".join(self.output.getvalue().split()))
+        self.assertIn("single use", " ".join(self.output.getvalue().split()))
+
+    def test_rare_scroll_effects_apply_in_combat(self):
+        for scroll, expected in (("Scroll of Meteor", "Burning deals 1 damage"),
+                                 ("Scroll of Blizzard", "weakened attack deals 2 damage")):
+            with self.subTest(scroll=scroll):
+                game.reset_game()
+                game.mage.max_hp = game.mage.hp = 100
+                game.player["inventory"]["scrolls"] = [scroll]
+                self.output.seek(0)
+                self.output.truncate()
+                with patch.object(game, "ask", side_effect=["3", "2", "1", "4"]), \
+                     patch.object(game.random, "randint", side_effect=lambda low, high: low):
+                    self.assertEqual(game.battle({"name": "Target", "hp": 100, "atk": 4, "reward": 1}), "fled")
+                self.assertIn(expected, " ".join(self.output.getvalue().split()))
+                self.assertEqual(game.player["inventory"]["scrolls"], [])
 
     def test_endless_prompt_retries_invalid_answer(self):
         with patch.object(game, "ask", side_effect=["maybe", "yes"]):
@@ -266,13 +624,28 @@ class GameplayTests(BaseGameTest):
              patch.object(game, "slow_print", print):
             game.lessons()
         output = self.output.getvalue()
-        self.assertIn("Fireball II (14 gems) — Deal 10-14 damage (Level 2) — costs 5 mana", output)
-        self.assertIn("replaces Fireball; carries shop bonus +2/+2 and family training +1", output)
-        self.assertIn("Deal 10-14 damage", game.describe_spell("Fireball II"))
+        self.assertIn("Inferno (14 gems) — Deal 10-14 damage (Level 2) — burn for 3 damage per turn for 3 turns — costs 5 mana", output)
+        self.assertIn("Replaces Fireball — Shop bonus kept: +2 damage — Training kept: +1 damage", output)
+        self.assertIn("Deal 10-14 damage", game.describe_spell("Inferno"))
         with patch.object(game.random, "randint", side_effect=lambda low, high: low):
-            self.assertEqual(game.cast_spell("Fireball II")[1], 10)
+            self.assertEqual(game.cast_spell("Inferno")[1], 10)
+
+    def test_replacement_bonus_displays_only_nonzero_values(self):
+        game.spell_upgrades["Fireball"] = {"low": 0, "high": 3}
+        game.spell_training["Fireball"] = 0
+        details = game.compact_spell_details("Inferno", inherited_from="Fireball")
+        self.assertIn("Damage: 7-14 | Mana: 5", details)
+        self.assertIn("Shop bonus kept: +3 max damage", details)
+        self.assertFalse(any("+0" in detail for detail in details))
+        self.assertFalse(any("Training kept" in detail for detail in details))
+        game.spell_upgrades["Fireball"] = {"low": 0, "high": 0}
+        game.spell_training["Fireball"] = 2
+        details = game.compact_spell_details("Inferno", inherited_from="Fireball")
+        self.assertIn("Training kept: +2 damage", details)
+        self.assertFalse(any("Shop bonus kept" in detail for detail in details))
 
     def test_spellbook_drops_only_on_hallway_victory_at_one_percent(self):
+        game.rare_scrolls_found[:] = game.RARE_SCROLLS
         game.mage.spells = ["Spark"]
         for roll, expected in ((0.01, "unfound"), (0.0099, "held")):
             with patch.object(game, "ask", side_effect=["1", "1", "1", "1"]), \
@@ -298,6 +671,7 @@ class GameplayTests(BaseGameTest):
         self.assertEqual(game.spellbook_state, "unfound")
 
     def test_spellbook_requires_family_and_can_train_either_once(self):
+        game.rare_scrolls_found[:] = game.RARE_SCROLLS
         game.spellbook_state = "held"
         with patch.object(game, "ask", return_value="9"), patch.object(game, "slow_print", print):
             game.lessons()
@@ -350,7 +724,8 @@ class SaveTests(BaseGameTest):
         with open(self.save_path, encoding="utf-8") as file:
             manual = file.read()
         game.bosses_defeated = 2
-        with patch.object(game, "battle", side_effect=self.winning_battle):
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", side_effect=self.winning_battle):
             self.assertEqual(game.boss_battle(), "victory")
         with open(self.save_path, encoding="utf-8") as file:
             self.assertEqual(file.read(), manual)
@@ -370,7 +745,7 @@ class SaveTests(BaseGameTest):
         boss = {"number": 1, "name": "Target", "hp": 1, "atk": 1,
                 "reward": 4, "special": "heavy"}
         with patch.object(game, "next_boss_details", return_value=boss), \
-             patch.object(game, "ask", return_value="2"), \
+             patch.object(game, "ask", side_effect=["yes", "2"]), \
              patch.object(game.random, "randint", return_value=2), \
              patch.object(game.random, "random", return_value=0.5):
             self.assertEqual(game.boss_battle(), "victory")
@@ -384,7 +759,8 @@ class SaveTests(BaseGameTest):
 
     def test_final_boss_autosave_can_resume_and_offer_endless(self):
         game.bosses_defeated = 14
-        with patch.object(game, "battle", side_effect=self.winning_battle):
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", side_effect=self.winning_battle):
             self.assertEqual(game.boss_battle(), "campaign_victory")
         with open(self.autosave_path, encoding="utf-8") as file:
             data = json.load(file)
@@ -398,7 +774,8 @@ class SaveTests(BaseGameTest):
 
     def test_autosave_failure_is_reported_without_touching_manual_save(self):
         game.save_game()
-        with patch.object(game, "battle", side_effect=self.winning_battle), \
+        with patch.object(game, "ask", return_value="yes"), \
+             patch.object(game, "battle", side_effect=self.winning_battle), \
              patch.object(game.os, "replace", side_effect=OSError("disk full")):
             game.boss_battle()
         self.assertIn("disk full", self.output.getvalue())
@@ -463,6 +840,7 @@ class SaveTests(BaseGameTest):
         self.assertEqual(game.player["name"], "Keep current progress")
         self.assertIn("Invalid spells", self.output.getvalue())
         self.assertIn("Expecting property name", " ".join(self.output.getvalue().split()))
+        self.assertNotIn("Welcome back", self.output.getvalue())
 
     def test_declined_overwrite_and_load_keep_progress(self):
         game.save_game()
@@ -471,6 +849,7 @@ class SaveTests(BaseGameTest):
             game.save_game()
             game.load_game()
         self.assertEqual(game.player["name"], "New progress")
+        self.assertNotIn("Welcome back", self.output.getvalue())
         with open(self.save_path, encoding="utf-8") as save:
             self.assertEqual(json.load(save)["player"]["name"], "Apprentice")
 
@@ -499,6 +878,14 @@ class SaveTests(BaseGameTest):
         output = run_game("2\n\n\n\n\nNew Apprentice\n\nno\n9\nyes\n6\n7\n")
         self.assertIn("Game loaded", output)
         self.assertIn("Name: Saved Apprentice", output)
+        self.assertIn("Welcome back, Saved Apprentice!", output)
+
+    def test_load_greets_unnamed_apprentice(self):
+        game.player["name"] = ""
+        game.save_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertIn("Welcome back, Unnamed Apprentice!", self.output.getvalue())
 
     def test_load_after_defeat_and_restart(self):
         game.player["gems"] = 20
@@ -526,6 +913,62 @@ class SaveTests(BaseGameTest):
         with patch.object(game, "ask", return_value="yes"):
             game.load_game()
         self.assertEqual(game.spellbook_state, "unfound")
+
+    def test_legacy_spell_names_and_upgrades_migrate(self):
+        game.mage.spells = ["Spark", "Inferno", "Absolute Zero"]
+        game.spell_upgrades["Inferno"] = {"low": 2, "high": 3}
+        game.spell_upgrades["Absolute Zero"] = {"low": 1, "high": 1}
+        game.spell_training["Fireball"] = 2
+        game.save_game()
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        data["version"] = 2
+        del data["rare_scrolls_found"]
+        reverse = {new: old for old, new in game.LEGACY_SPELL_NAMES.items()}
+        data["mage"]["spells"] = [reverse.get(s, s) for s in data["mage"]["spells"]]
+        data["spell_upgrades"] = {reverse.get(s, s): value for s, value in data["spell_upgrades"].items()}
+        with open(self.save_path, "w", encoding="utf-8") as save:
+            json.dump(data, save)
+        game.reset_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.mage.spells, ["Spark", "Inferno", "Absolute Zero"])
+        self.assertEqual(game.spell_upgrades["Inferno"], {"low": 2, "high": 3})
+        self.assertEqual(game.spell_upgrades["Absolute Zero"], {"low": 1, "high": 1})
+        self.assertEqual(game.spell_training["Fireball"], 2)
+        self.assertEqual(game.rare_scrolls_found, [])
+
+    def test_rare_scroll_discoveries_survive_consumption_and_save(self):
+        game.rare_scrolls_found[:] = game.RARE_SCROLLS
+        game.player["inventory"]["scrolls"] = ["Scroll of Blizzard"]
+        game.save_game()
+        game.reset_game()
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.rare_scrolls_found, list(game.RARE_SCROLLS))
+        self.assertEqual(game.player["inventory"]["scrolls"], ["Scroll of Blizzard"])
+        with patch.object(game, "ask", side_effect=["2", "1"]), \
+             patch.object(game.random, "randint", return_value=12):
+            game.use_item()
+        with patch.object(game, "ask", return_value="yes"):
+            game.save_game()
+            game.reset_game()
+            game.load_game()
+        self.assertEqual(game.rare_scrolls_found, list(game.RARE_SCROLLS))
+        self.assertEqual(game.player["inventory"]["scrolls"], [])
+
+    def test_invalid_rare_scroll_state_is_rejected(self):
+        game.save_game()
+        with open(self.save_path, encoding="utf-8") as save:
+            data = json.load(save)
+        data["player"]["inventory"]["scrolls"] = ["Scroll of Meteor"]
+        with open(self.save_path, "w", encoding="utf-8") as save:
+            json.dump(data, save)
+        game.player["name"] = "Current"
+        with patch.object(game, "ask", return_value="yes"):
+            game.load_game()
+        self.assertEqual(game.player["name"], "Current")
+        self.assertIn("Invalid rare scroll inventory", " ".join(self.output.getvalue().split()))
 
     def test_invalid_spellbook_save_is_rejected(self):
         game.save_game()

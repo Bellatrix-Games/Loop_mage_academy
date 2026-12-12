@@ -1,6 +1,7 @@
 import json
 import os
 import random
+import sys
 import tempfile
 import textwrap
 import time
@@ -20,6 +21,7 @@ ACHIEVEMENTS = {
     "campaign_complete": "Academy Trial Conquered",
     "first_critical": "A Critical First",
 }
+RARE_SCROLL_DROP_CHANCE = 0.001
 
 
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
@@ -27,6 +29,7 @@ bosses_defeated = 0
 endless_mode = False
 achievements = {key: False for key in ACHIEVEMENTS}
 spellbook_state = "unfound"
+rare_scrolls_found = []
 
 
 def slow_print(text, delay=0.02):
@@ -59,6 +62,65 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
     return filled * length + empty * (size - length)
 
 
+def enable_windows_terminal_controls():
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.windll.kernel32
+    kernel32.GetStdHandle.argtypes = [wintypes.DWORD]
+    kernel32.GetStdHandle.restype = wintypes.HANDLE
+    kernel32.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetConsoleMode.restype = wintypes.BOOL
+    kernel32.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.SetConsoleMode.restype = wintypes.BOOL
+
+    handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+    mode = wintypes.DWORD()
+    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+        return False
+    virtual_terminal_processing = 0x0004
+    return bool(mode.value & virtual_terminal_processing) or bool(
+        kernel32.SetConsoleMode(handle, mode.value | virtual_terminal_processing)
+    )
+
+
+def supports_terminal_controls():
+    if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
+        return False
+    if os.name == "nt":
+        return bool(
+            enable_windows_terminal_controls()
+            or os.environ.get("WT_SESSION")
+            or os.environ.get("ANSICON")
+            or os.environ.get("ConEmuANSI") == "ON"
+            or os.environ.get("TERM_PROGRAM") == "vscode"
+        )
+    return True
+
+
+def accent_print(text, color):
+    if not supports_terminal_controls() or os.environ.get("NO_COLOR"):
+        slow_print(text)
+        return
+    print(f"\033[{color}m", end="", flush=True)
+    try:
+        slow_print(text)
+    finally:
+        print("\033[0m", end="", flush=True)
+
+
+def section_header(title):
+    slow_print(f"\n{title}\n--------------------")
+
+
+def resource_bar(current, maximum, resource):
+    bar = make_bar(current, maximum)
+    if supports_terminal_controls() and not os.environ.get("NO_COLOR"):
+        color = "31" if resource == "HP" else "34"
+        return f"\033[{color}m{bar}\033[0m"
+    return bar
+
+
 _STANDARD_MAKE_BAR = make_bar
 
 
@@ -89,7 +151,7 @@ def animate_resource(label, old_value, new_value, maximum):
     line_width = len(f"{label}: [{make_bar(maximum, maximum)}] {maximum}/{maximum}")
     for step in range(steps + 1):
         value = round(old_value + (new_value - old_value) * step / steps)
-        line = f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}"
+        line = f"{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}"
         visible_width = len(f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}")
         print(f"\r{line}{' ' * max(0, line_width - visible_width)}", end="", flush=True)
         animation_pause(0.04)
@@ -300,8 +362,10 @@ class LoopMage:
         self.max_hp += 3
         self.max_mana += 2
         self.hp, self.mana = self.max_hp, self.max_mana
-        slow_print(f"\n✨ You reached Level {self.level}!")
+        accent_print(f"\n✨ You reached Level {self.level}!", "32")
         slow_print(f"HP increased to {self.max_hp}; Mana increased to {self.max_mana}.")
+        if self.level % 5 == 0:
+            lazerus_says("Splendid progress. Mind your robes on the way up.")
 
     def recover_mana(self, amount=1):
         old = self.mana
@@ -317,13 +381,16 @@ MONSTERS = [
     {"name": "Hexfang Wolf", "hp": 10, "atk": 4, "reward": 8},
     {"name": "Cinderhide Orc", "hp": 14, "atk": 5, "reward": 12},
     {"name": "Rogue Arcanist", "hp": 16, "atk": 6, "reward": 16},
+    {"name": "Animated Quill", "hp": 4, "atk": 1, "reward": 3},
+    {"name": "Dust Sprite", "hp": 5, "atk": 2, "reward": 4},
+    {"name": "Runaway Homunculus", "hp": 6, "atk": 2, "reward": 5},
 ]
 SPELL_DATA = {
     "Spark": (2, 4, "⚡", 2), "Advanced Spark": (4, 6, "⚡", 3),
     "Searing Rune": (3, 5, "🔥", 3), "Mana Leech": (2, 4, "⚡", 4),
-    "Fireball": (4, 7, "🔥", 4), "Fireball II": (7, 11, "🔥", 5),
-    "Fireball III": (11, 16, "🔥", 6), "Ice Shard": (3, 6, "❄️", 3),
-    "Ice Shard II": (6, 10, "❄️", 4), "Ice Shard III": (10, 15, "❄️", 5),
+    "Fireball": (4, 7, "🔥", 4), "Inferno": (7, 11, "🔥", 5),
+    "Hellfire": (11, 16, "🔥", 6), "Ice Shard": (3, 6, "❄️", 3),
+    "Glacial Spike": (6, 10, "❄️", 4), "Absolute Zero": (10, 15, "❄️", 5),
     "Reflect": (0, 0, "", 5), "Dodge": (0, 0, "", 2),
     "Minor Mend": (0, 0, "💚", 3), "Greater Restore": (0, 0, "💚", 5),
 }
@@ -331,18 +398,45 @@ SCROLL_DATA = {
     "Scroll of Flames": (6, 10, "🔥"),
     "Scroll of Frost": (5, 8, "❄️"),
     "Scroll of Thunder": (7, 12, "⚡"),
+    "Scroll of Meteor": (12, 16, "☄️"),
+    "Scroll of Blizzard": (12, 16, "🌨️"),
+}
+RARE_SCROLLS = ("Scroll of Meteor", "Scroll of Blizzard")
+SCROLL_EFFECTS = {
+    "Scroll of Meteor": (("burn", 2, 1), "burn for 1 damage per turn for 2 turns"),
+    "Scroll of Blizzard": (("freeze", 1, 0), "weaken the next enemy attack"),
 }
 DAMAGE_SPELLS = tuple(spell for spell, data in SPELL_DATA.items() if data[1] > 0)
 spell_upgrades = {spell: {"low": 0, "high": 0} for spell in DAMAGE_SPELLS}
 spell_training = {"Fireball": 0, "Ice Shard": 0}
 SPELL_FAMILIES = {
-    "Fireball": ("Fireball", "Fireball II", "Fireball III"),
-    "Ice Shard": ("Ice Shard", "Ice Shard II", "Ice Shard III"),
+    "Fireball": ("Fireball", "Inferno", "Hellfire"),
+    "Ice Shard": ("Ice Shard", "Glacial Spike", "Absolute Zero"),
 }
 SPELL_REPLACEMENTS = {
-    "Fireball II": "Fireball", "Fireball III": "Fireball II",
-    "Ice Shard II": "Ice Shard", "Ice Shard III": "Ice Shard II",
+    "Inferno": "Fireball", "Hellfire": "Inferno",
+    "Glacial Spike": "Ice Shard", "Absolute Zero": "Glacial Spike",
     "Advanced Spark": "Spark", "Greater Restore": "Minor Mend",
+}
+LEGACY_SPELL_NAMES = {
+    "Fireball II": "Inferno", "Fireball III": "Hellfire",
+    "Ice Shard II": "Glacial Spike", "Ice Shard III": "Absolute Zero",
+}
+SPELL_EXTRA_EFFECTS = {
+    "Searing Rune": "apply 2 turns of 1-point burn",
+    "Mana Leech": "restore 1 mana",
+    "Fireball": "burn for 2 damage per turn for 3 turns",
+    "Inferno": "burn for 3 damage per turn for 3 turns",
+    "Hellfire": "burn for 4 damage per turn for 3 turns",
+    "Ice Shard": "weaken the next enemy attack",
+    "Glacial Spike": "weaken the next 2 enemy attacks",
+    "Absolute Zero": "weaken the next 3 enemy attacks",
+}
+SPELL_STATUS_EFFECTS = {
+    "Fireball": ("burn", 3, 2), "Inferno": ("burn", 3, 3), "Hellfire": ("burn", 3, 4),
+    "Searing Rune": ("burn", 2, 1),
+    "Ice Shard": ("freeze", 1, 0), "Glacial Spike": ("freeze", 2, 0),
+    "Absolute Zero": ("freeze", 3, 0),
 }
 
 
@@ -350,31 +444,38 @@ def spell_family(spell):
     return next((family for family, members in SPELL_FAMILIES.items() if spell in members), None)
 
 
+def spell_damage_range(spell, inherited_from=None):
+    low, high, _icon, _cost = SPELL_DATA[spell]
+    for source in (spell, inherited_from):
+        upgrade = spell_upgrades.get(source, {"low": 0, "high": 0})
+        low += upgrade["low"]
+        high += upgrade["high"]
+    family = spell_family(spell)
+    if family:
+        low += spell_training[family]
+        high += spell_training[family]
+    return low, high
+
+
 def describe_spell(spell, inherited_from=None):
     if spell not in SPELL_DATA:
         return "Unknown spell"
-    low, high, _icon, cost = SPELL_DATA[spell]
-    upgrade = spell_upgrades.get(spell, {"low": 0, "high": 0})
-    low += upgrade["low"]
-    high += upgrade["high"]
-    inherited = spell_upgrades.get(inherited_from, {"low": 0, "high": 0})
-    low += inherited["low"]
-    high += inherited["high"]
+    low, high = spell_damage_range(spell, inherited_from)
+    cost = SPELL_DATA[spell][3]
     special = {
         "Reflect": f"Reflect the next enemy attack — costs {cost} mana",
         "Dodge": f"Dodge the next enemy attack — costs {cost} mana",
         "Minor Mend": f"Restore 10% of maximum HP — costs {cost} mana",
         "Greater Restore": f"Restore HP to full — costs {cost} mana",
-        "Searing Rune": f"Deal {low}-{high} damage and apply 2 turns of 1-point burn — costs {cost} mana",
-        "Mana Leech": f"Deal {low}-{high} damage and restore 1 mana — costs {cost} mana",
+        "Searing Rune": f"Deal {low}-{high} damage and {SPELL_EXTRA_EFFECTS['Searing Rune']} — costs {cost} mana",
+        "Mana Leech": f"Deal {low}-{high} damage and {SPELL_EXTRA_EFFECTS['Mana Leech']} — costs {cost} mana",
     }
     if spell in special:
         return special[spell]
     family = spell_family(spell)
     if family:
-        low += spell_training[family]
-        high += spell_training[family]
-        return f"Deal {low}-{high} damage (Level {spell_training[family] + 1}) — costs {cost} mana"
+        return (f"Deal {low}-{high} damage (Level {spell_training[family] + 1}) — "
+                f"{SPELL_EXTRA_EFFECTS[spell]} — costs {cost} mana")
     return f"Deal {low}-{high} damage — costs {cost} mana"
 
 
@@ -424,12 +525,7 @@ def cast_spell(spell, chilled=False):
     damage = random.randint(low, high)
     if chilled:
         damage = max(1, damage // 2)
-    if spell == "Mana Leech":
-        effect = "mana_leech"
-    elif spell == "Searing Rune":
-        effect = "searing_rune"
-    else:
-        effect = "burn" if spell.startswith("Fireball") else "freeze" if spell.startswith("Ice Shard") else None
+    effect = SPELL_STATUS_EFFECTS.get(spell)
     spell_cast_effect(spell)
     slow_print(f"You cast {spell}! {icon} It deals {damage} damage.")
     if spell == "Mana Leech":
@@ -479,7 +575,12 @@ def use_item(chilled=False):
             slow_print("You have no scrolls!")
             return None
         for index, scroll in enumerate(inventory["scrolls"], 1):
-            slow_print(f"{index}. {scroll}")
+            if scroll not in SCROLL_DATA:
+                slow_print(f"{index}. {scroll} — unknown effect")
+                continue
+            low, high, _icon = SCROLL_DATA[scroll]
+            effect = f"; {SCROLL_EFFECTS[scroll][1]}" if scroll in SCROLL_EFFECTS else ""
+            slow_print(f"{index}. {scroll} — {low}-{high} damage{effect}, single use")
         selected = ask("Choose a scroll number")
         if not selected.isdigit() or not 1 <= int(selected) <= len(inventory["scrolls"]):
             slow_print("Invalid scroll.")
@@ -493,7 +594,7 @@ def use_item(chilled=False):
         if chilled:
             damage = max(1, damage // 2)
         slow_print(f"The {scroll} erupts! {icon} It deals {damage} damage!")
-        return ("damage", damage, None)
+        return ("damage", damage, SCROLL_EFFECTS[scroll][0] if scroll in SCROLL_EFFECTS else None)
     slow_print("Invalid choice.")
     return None
 
@@ -501,16 +602,22 @@ def use_item(chilled=False):
 def award_victory(enemy, spellbook_drop=False):
     global spellbook_state
     reward = enemy["reward"]
-    slow_print(f"\nYou defeated the {enemy['name']}!")
+    accent_print(f"\n🏆 Victory! You defeated the {enemy['name']}!", "32")
     mage.gain_exp(reward)
     player["gems"] += reward
-    slow_print(f"You gained {reward} EXP and {reward} gems!")
+    accent_print(f"Reward: {reward} EXP and {reward} gems!", "32")
     if not enemy.get("special"):
         unlock("first_monster")
     lazerus_banter(LAZERUS_VICTORY_BANTER)
     if spellbook_drop and spellbook_state == "unfound" and random.random() < SPELLBOOK_DROP_CHANCE:
         spellbook_state = "held"
         slow_print("📖 You found an old spellbook! Bring it to the classroom for a free family training level.")
+    undiscovered = [scroll for scroll in RARE_SCROLLS if scroll not in rare_scrolls_found]
+    if spellbook_drop and undiscovered and random.random() < RARE_SCROLL_DROP_CHANCE:
+        scroll = random.choice(undiscovered)
+        rare_scrolls_found.append(scroll)
+        add_scroll(scroll)
+        slow_print("A rare, single-use scroll! Each kind can be found only once.")
 
 
 def boss_attack(enemy):
@@ -576,18 +683,27 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
     enemy_burn_turns = enemy_burn_damage = enemy_frozen_turns = 0
     reflect_active = dodge_active = phase_two = False
     mage.burn_turns = mage.frozen_turns = 0
+    turn = 1
 
     while enemy_hp > 0 and mage.hp > 0:
+        slow_print(f"\n--- Turn {turn} ---")
         chilled = mage.frozen_turns > 0
         if chilled:
             slow_print("❄️ You are chilled; your next action deals half damage.")
-        print(f"\nPlayer HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
-        print(f"Player Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
-        slow_print(f"{enemy['name']} HP: [{make_bar(enemy_hp, enemy['hp'])}] {enemy_hp}/{enemy['hp']}")
+        print(f"\nPlayer HP: [{resource_bar(mage.hp, mage.max_hp, 'HP')}] {mage.hp}/{mage.max_hp}")
+        print(f"Player Mana: [{resource_bar(mage.mana, mage.max_mana, 'Mana')}] {mage.mana}/{mage.max_mana}")
+        print(f"{enemy['name']} HP: [{resource_bar(enemy_hp, enemy['hp'], 'HP')}] {enemy_hp}/{enemy['hp']}")
         slow_print("\nChoose your action:\n1. Cast Spell\n2. Attack\n3. Use Item")
         if can_flee:
             slow_print("4. Run")
         action = ask("What will you do")
+        actions = {"1": "cast a spell", "2": "attack", "3": "use an item"}
+        if can_flee:
+            actions["4"] = "run"
+        if action in actions:
+            if supports_terminal_controls() and sys.stdin.isatty() and not os.environ.get("NO_COLOR"):
+                print("\033[2A\r\033[2K\033[1B\r\033[2K\033[1A\r", end="")
+            print(f"{player['name'] or 'The apprentice'} chose to {actions[action]}.")
         turn_used, effect = True, None
 
         if action == "1":
@@ -638,7 +754,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             if result is None:
                 turn_used = False
             elif isinstance(result, tuple) and result[0] == "damage":
-                damage = result[1]
+                damage, effect = result[1], result[2]
                 deal_damage(damage)
                 hit_flash(damage)
         elif action == "4" and can_flee:
@@ -652,17 +768,12 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         if chilled:
             mage.frozen_turns -= 1
 
-        if effect == "burn" and enemy_hp > 0:
-            enemy_burn_turns = 3
-            enemy_burn_damage = 2
-            slow_print("🔥 The enemy is burning for 3 turns!")
-        elif effect == "searing_rune" and enemy_hp > 0:
-            enemy_burn_turns = 2
-            enemy_burn_damage = 1
-            slow_print("🔥 Searing Rune ignites the enemy for 2 turns!")
-        elif effect == "freeze" and enemy_hp > 0:
-            enemy_frozen_turns = max(enemy_frozen_turns, 1)
-            slow_print("❄️ The enemy's next attack will be weakened.")
+        if effect and effect[0] == "burn" and enemy_hp > 0:
+            _, enemy_burn_turns, enemy_burn_damage = effect
+            slow_print(f"🔥 The enemy burns for {enemy_burn_damage} damage over {enemy_burn_turns} turns!")
+        elif effect and effect[0] == "freeze" and enemy_hp > 0:
+            enemy_frozen_turns = max(enemy_frozen_turns, effect[1])
+            slow_print(f"❄️ The enemy's next {effect[1]} attack(s) will be weakened.")
         if enemy_hp <= 0:
             award_victory(enemy, spellbook_drop)
             return finish("victory")
@@ -714,7 +825,8 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         if enemy.get("special") and not phase_two and enemy_hp <= enemy["hp"] // 2:
             phase_two = True
             enemy["atk"] += 2
-            slow_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.")
+            accent_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.", "33")
+        turn += 1
     return finish("defeat" if mage.hp <= 0 else "victory")
 
 
@@ -727,19 +839,27 @@ def random_encounter():
 
 
 def shop():
+    print()
     lazerus_banter(LAZERUS_SHOP_BANTER)
     prices = {
-        "1": (10, lambda: add_potion()),
-        "2": (8, lambda: add_scroll("Scroll of Flames")),
-        "3": (8, lambda: add_scroll("Scroll of Frost")),
-        "4": (10, lambda: add_scroll("Scroll of Thunder")),
+        "1": ("Potion", 10, lambda: add_potion()),
+        "2": ("Scroll of Flames", 8, lambda: add_scroll("Scroll of Flames")),
+        "3": ("Scroll of Frost", 8, lambda: add_scroll("Scroll of Frost")),
+        "4": ("Scroll of Thunder", 10, lambda: add_scroll("Scroll of Thunder")),
     }
     while True:
-        slow_print(f"\n🏪 Academy Shop — Gems: {player['gems']}")
-        slow_print("1. Potion (10 gems)\n2. Scroll of Flames (8 gems)\n3. Scroll of Frost (8 gems)\n4. Scroll of Thunder (10 gems)\n5. Upgrade a spell (12 gems)\n6. Leave shop")
+        section_header(f"🏪 Academy Shop — Gems: {player['gems']}")
+        if slow_print is compact_print:
+            for index, (name, cost, _purchase) in prices.items():
+                compact_menu_entry(index, name, cost, [])
+            compact_menu_entry("5", "Upgrade a spell", 12, [])
+            print()
+            slow_print("6. Leave shop")
+        else:
+            slow_print("1. Potion (10 gems)\n2. Scroll of Flames (8 gems)\n3. Scroll of Frost (8 gems)\n4. Scroll of Thunder (10 gems)\n5. Upgrade a spell (12 gems)\n6. Leave shop")
         choice = ask("What would you like to buy")
         if choice in prices:
-            cost, purchase = prices[choice]
+            _name, cost, purchase = prices[choice]
             if player["gems"] < cost:
                 slow_print("Not enough gems!")
             else:
@@ -754,7 +874,10 @@ def shop():
                 slow_print("You have no upgradeable spells yet.")
                 continue
             for index, spell in enumerate(upgradeable, 1):
-                slow_print(f"{index}. {spell} — {describe_spell(spell)}")
+                if slow_print is compact_print:
+                    compact_menu_entry(index, spell, None, compact_spell_details(spell))
+                else:
+                    slow_print(f"{index}. {spell} — {describe_spell(spell)}")
             selected = ask("Choose a spell number")
             if not selected.isdigit() or not 1 <= int(selected) <= len(upgradeable):
                 slow_print("Invalid spell.")
@@ -770,12 +893,63 @@ def shop():
             slow_print("Invalid choice.")
 
 
+def compact_menu_entry(index, title, cost, details):
+    price = "" if cost is None else f" — {'free' if cost == 0 else f'{cost} gems'}"
+    compact_print(f"\n{index}. {title}{price}")
+    for detail in details:
+        print(textwrap.fill(
+            detail, width=COMPACT_TEXT_WIDTH, initial_indent="   ", subsequent_indent="   ",
+            break_long_words=False, break_on_hyphens=False,
+        ))
+
+
+def replacement_details(spell, inherited_from):
+    if not inherited_from:
+        return []
+    details = [f"Replaces {inherited_from}"]
+    upgrade = spell_upgrades.get(inherited_from)
+    if upgrade and (upgrade["low"] or upgrade["high"]):
+        if upgrade["low"] == upgrade["high"]:
+            bonus = f"+{upgrade['low']} damage"
+        else:
+            bounds = []
+            if upgrade["low"]:
+                bounds.append(f"+{upgrade['low']} min")
+            if upgrade["high"]:
+                bounds.append(f"+{upgrade['high']} max")
+            bonus = f"{', '.join(bounds)} damage"
+        details.append(f"Shop bonus kept: {bonus}")
+    family = spell_family(spell)
+    if family and spell_training[family]:
+        details.append(f"Training kept: +{spell_training[family]} damage")
+    return details
+
+
+def compact_spell_details(spell, inherited_from=None):
+    mana_cost = SPELL_DATA[spell][3]
+    spell_effect = describe_spell(spell, inherited_from=inherited_from).partition(" — costs ")[0]
+    if spell in DAMAGE_SPELLS:
+        low, high = spell_damage_range(spell, inherited_from=inherited_from)
+        details = [f"Damage: {low}-{high} | Mana: {mana_cost}"]
+        if spell in SPELL_EXTRA_EFFECTS:
+            details.append(f"Effect: {SPELL_EXTRA_EFFECTS[spell]}")
+        family = spell_family(spell)
+        if family:
+            details.append(f"Level {spell_training[family] + 1}")
+    else:
+        details = [f"Mana: {mana_cost}", spell_effect]
+    details.extend(replacement_details(spell, inherited_from))
+    return details
+
+
 def lessons():
     global spellbook_state
+    print()
     lazerus_banter(LAZERUS_LESSON_BANTER)
     if spellbook_state == "unfound":
+        print()
         lazerus_says("Some creatures carry old spellbooks. Bring one here and we might learn something useful.")
-    sale = [("Fireball", 8), ("Fireball II", 14), ("Fireball III", 22), ("Ice Shard", 8), ("Ice Shard II", 14), ("Ice Shard III", 22), ("Searing Rune", 6), ("Mana Leech", 6), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
+    sale = [("Fireball", 8), ("Inferno", 14), ("Hellfire", 22), ("Ice Shard", 8), ("Glacial Spike", 14), ("Absolute Zero", 22), ("Searing Rune", 6), ("Mana Leech", 6), ("Advanced Spark", 8), ("Reflect", 0), ("Dodge", 0), ("Minor Mend", 5), ("Greater Restore", 12)]
     while True:
         available = []
         for spell, cost in sale:
@@ -790,33 +964,57 @@ def lessons():
         for family in SPELL_FAMILIES:
             if any(s in mage.spells for s in SPELL_FAMILIES[family]):
                 available.append((f"Train {family}", 8 + spell_training[family] * 4, family))
-        slow_print("\n📘 Spell Classroom")
+        section_header(f"📘 Spell Classroom — Gems: {player['gems']}")
         choices = {}
+        current_group = None
         for index, (spell, cost, family) in enumerate(available, 1):
             choices[str(index)] = (spell, cost, family)
+            if family:
+                group = "Training"
+            elif spell in ("Reflect", "Dodge"):
+                group = "Defense spells"
+            elif spell in ("Minor Mend", "Greater Restore"):
+                group = "Healing spells"
+            else:
+                group = "Attack spells"
+            if group != current_group:
+                slow_print(f"\n{group}")
+                current_group = group
             replacement = SPELL_REPLACEMENTS.get(spell)
             if family:
-                detail = f"Increase {family} damage to Level {spell_training[family] + 2}"
+                current = next(s for s in SPELL_FAMILIES[family] if s in mage.spells)
+                detail = f"Add +1 damage to {current} ({family} family, Level {spell_training[family] + 2}); keeps current spell"
+                compact_details = [detail]
             else:
                 detail = describe_spell(spell, inherited_from=replacement)
-                if replacement:
-                    detail += f" — replaces {replacement}"
-                    if replacement in spell_upgrades:
-                        upgrade = spell_upgrades[replacement]
-                        detail += f"; carries shop bonus +{upgrade['low']}/+{upgrade['high']}"
-                    spell_family_name = spell_family(spell)
-                    if spell_family_name:
-                        detail += f" and family training +{spell_training[spell_family_name]}"
-            slow_print(f"{index}. Learn {spell} ({'free' if cost == 0 else f'{cost} gems'}) — {detail}")
+                compact_details = compact_spell_details(spell, inherited_from=replacement)
+                for replacement_detail in replacement_details(spell, replacement):
+                    detail += f" — {replacement_detail}"
+            if slow_print is compact_print:
+                compact_menu_entry(index, spell, cost, compact_details)
+            else:
+                action = spell if family else f"Learn {spell}"
+                slow_print(f"{index}. {action} ({'free' if cost == 0 else f'{cost} gems'}) — {detail}")
         if spellbook_state == "held":
             for family in SPELL_FAMILIES:
                 if any(s in mage.spells for s in SPELL_FAMILIES[family]):
+                    current = next(s for s in SPELL_FAMILIES[family] if s in mage.spells)
+                    if current_group != "Training":
+                        slow_print("\nTraining")
+                        current_group = "Training"
                     index = str(len(choices) + 1)
                     choices[index] = (f"Use spellbook for {family}", 0, family)
-                    slow_print(f"{index}. Use spellbook: train {family} to Level {spell_training[family] + 2} (free, consumes book)")
+                    if slow_print is compact_print:
+                        compact_menu_entry(index, f"Use spellbook: train {family}", 0, [
+                            f"Add +1 damage to {current}; Level {spell_training[family] + 2}; consumes book",
+                        ])
+                    else:
+                        slow_print(f"{index}. Use spellbook: train {family} — add +1 damage to {current}, Level {spell_training[family] + 2} (free, consumes book)")
             if not any(choice[0].startswith("Use spellbook") for choice in choices.values()):
                 slow_print("Your spellbook can train a family after you learn Fireball or Ice Shard.")
         leave = str(len(choices) + 1)
+        if slow_print is compact_print:
+            print()
         slow_print(f"{leave}. Leave classroom")
         choice = ask("Choose a lesson")
         if choice == leave:
@@ -852,8 +1050,8 @@ def show_status():
     slow_print("\n📊 Apprentice Status")
     slow_print(f"Name: {player['name'] or 'Unnamed Apprentice'}")
     slow_print(f"Level: {mage.level} | EXP: {mage.exp}/{mage.exp_to_next_level}")
-    print(f"HP: [{make_bar(mage.hp, mage.max_hp)}] {mage.hp}/{mage.max_hp}")
-    print(f"Mana: [{make_bar(mage.mana, mage.max_mana)}] {mage.mana}/{mage.max_mana}")
+    print(f"HP: [{resource_bar(mage.hp, mage.max_hp, 'HP')}] {mage.hp}/{mage.max_hp}")
+    print(f"Mana: [{resource_bar(mage.mana, mage.max_mana, 'Mana')}] {mage.mana}/{mage.max_mana}")
     slow_print(f"Gems: {player['gems']} | Bosses defeated: {bosses_defeated}")
     slow_print(f"Potions: {player['inventory']['potions']} | Scrolls: {len(player['inventory']['scrolls'])}")
     if spellbook_state == "held":
@@ -869,13 +1067,18 @@ def show_status():
 def boss_battle():
     global bosses_defeated
     boss = next_boss_details()
-    lazerus_banter(LAZERUS_BOSS_BANTER)
-    boss_warning()
-    slow_print(f"\n💀 Boss {boss['number']}/15: {boss['name']} emerges!")
+    boss_number = f"{boss['number']}/{len(BOSS_NAMES)}" if boss["number"] <= len(BOSS_NAMES) else str(boss["number"])
+    slow_print(f"\n💀 Boss {boss_number}: {boss['name']}")
     slow_print(f"HP: {boss['hp']} | Attack: {boss['atk']} | Reward: {boss['reward']} EXP and gems")
     slow_print(f"Special ability: {SPECIAL_DESCRIPTIONS[boss['special']]}. Phase two begins at half HP and adds 2 attack.")
     if boss["number"] == 1:
         slow_print("Tip: Rest before the fight if you are not at full HP and mana. You can also prepare Reflect or use a potion.")
+    if not ask_yes_no("Face this boss? (yes/no)"):
+        slow_print("You return to the main hall.")
+        return "cancelled"
+    lazerus_banter(LAZERUS_BOSS_BANTER)
+    boss_warning()
+    slow_print(f"\n💀 {boss['name']} emerges!")
     recap = {}
     result = battle(boss, can_flee=False, player_attack_range=(1, 2), recap=recap)
     if result != "victory":
@@ -918,6 +1121,7 @@ def reset_game():
     for key in achievements:
         achievements[key] = False
     spellbook_state = "unfound"
+    rare_scrolls_found.clear()
     for upgrade in spell_upgrades.values():
         upgrade["low"] = upgrade["high"] = 0
     for family in spell_training:
@@ -930,7 +1134,7 @@ def save_game(path=None, autosave=False):
         slow_print("Save cancelled.")
         return
     data = {
-        "version": 2,
+        "version": 3,
         "player": player,
         "mage": {
             "level": mage.level, "exp": mage.exp, "exp_to_next_level": mage.exp_to_next_level,
@@ -943,7 +1147,9 @@ def save_game(path=None, autosave=False):
         "spell_training": spell_training,
         "spellbook_state": spellbook_state,
         "achievements": achievements,
+        "rare_scrolls_found": rare_scrolls_found,
     }
+    slow_print("Saving...")
     temporary_path = None
     try:
         directory = os.path.dirname(os.path.abspath(path))
@@ -972,14 +1178,18 @@ def validate_save(data):
     def nonnegative(value):
         return type(value) is int and value >= 0
 
-    require(isinstance(data, dict) and type(data.get("version")) is int and data["version"] in (1, 2),
+    require(isinstance(data, dict) and type(data.get("version")) is int and data["version"] in (1, 2, 3),
             "Unsupported or missing save version.")
-    if data["version"] == 2:
+    if data["version"] >= 2:
         require(data.get("spellbook_state") in ("unfound", "held", "used"), "Invalid spellbook state.")
     saved_achievements = data.get("achievements", {})
     require(isinstance(saved_achievements, dict)
             and all(key in ACHIEVEMENTS and type(value) is bool
                     for key, value in saved_achievements.items()), "Invalid achievements.")
+    if data["version"] == 3:
+        found = data.get("rare_scrolls_found")
+        require(isinstance(found, list) and all(isinstance(s, str) and s in RARE_SCROLLS for s in found)
+                and len(found) == len(set(found)), "Invalid rare scroll discoveries.")
     saved_player = data.get("player")
     saved_mage = data.get("mage")
     upgrades = data.get("spell_upgrades")
@@ -992,6 +1202,8 @@ def validate_save(data):
     scrolls = inventory.get("scrolls")
     require(isinstance(scrolls, list) and all(isinstance(s, str) and s in SCROLL_DATA for s in scrolls),
             "Invalid scrolls.")
+    if data["version"] < 3:
+        require(not any(s in RARE_SCROLLS for s in scrolls), "Invalid scrolls.")
     for field in ("level", "exp", "exp_to_next_level", "max_hp", "hp", "max_mana", "mana"):
         require(nonnegative(saved_mage.get(field)), f"Invalid {field}.")
     require(saved_mage["level"] >= 1 and saved_mage["exp_to_next_level"] == saved_mage["level"] * 10
@@ -1000,10 +1212,14 @@ def validate_save(data):
             and saved_mage["max_mana"] > 0 and saved_mage["mana"] <= saved_mage["max_mana"],
             "Invalid HP or mana.")
     spells = saved_mage.get("spells")
+    valid_spells = set(SPELL_DATA) | (set(LEGACY_SPELL_NAMES) if data["version"] < 3 else set())
     require(isinstance(spells, list) and bool(spells)
-            and all(isinstance(s, str) and s in SPELL_DATA for s in spells)
+            and all(isinstance(s, str) and s in valid_spells for s in spells)
             and len(spells) == len(set(spells)), "Invalid spells.")
-    require(isinstance(upgrades, dict) and set(upgrades) == set(spell_upgrades), "Invalid spell upgrades.")
+    legacy_upgrades = (set(spell_upgrades) - set(LEGACY_SPELL_NAMES.values())) | set(LEGACY_SPELL_NAMES)
+    valid_upgrade_keys = (set(spell_upgrades), legacy_upgrades) if data["version"] < 3 else (set(spell_upgrades),)
+    require(isinstance(upgrades, dict) and set(upgrades) in valid_upgrade_keys, "Invalid spell upgrades.")
+    require(len({LEGACY_SPELL_NAMES.get(s, s) for s in spells}) == len(spells), "Invalid spells.")
     for upgrade in upgrades.values():
         require(isinstance(upgrade, dict) and set(upgrade) == {"low", "high"}
                 and nonnegative(upgrade["low"]) and nonnegative(upgrade["high"]), "Invalid spell upgrade.")
@@ -1013,6 +1229,10 @@ def validate_save(data):
     endless = data.get("endless_mode")
     require(nonnegative(count) and type(endless) is bool
             and (count >= len(BOSS_NAMES) if endless else count <= len(BOSS_NAMES)), "Invalid campaign progress.")
+    if data["version"] == 3:
+        require(all(s in found for s in scrolls if s in RARE_SCROLLS)
+                and len([s for s in scrolls if s in RARE_SCROLLS]) == len(set(s for s in scrolls if s in RARE_SCROLLS)),
+                "Invalid rare scroll inventory.")
 
 
 def load_game():
@@ -1042,6 +1262,10 @@ def load_game():
     except (OSError, ValueError, UnicodeError) as error:
         slow_print(f"Could not load game: {error}")
         return
+    if data["version"] < 3:
+        data["mage"]["spells"] = [LEGACY_SPELL_NAMES.get(s, s) for s in data["mage"]["spells"]]
+        data["spell_upgrades"] = {LEGACY_SPELL_NAMES.get(s, s): value
+                                   for s, value in data["spell_upgrades"].items()}
     player.clear()
     player.update(data["player"])
     for field, value in data["mage"].items():
@@ -1054,9 +1278,11 @@ def load_game():
     spell_upgrades.update(data["spell_upgrades"])
     spell_training.clear()
     spell_training.update(data["spell_training"])
-    spellbook_state = data["spellbook_state"] if data["version"] == 2 else "unfound"
+    spellbook_state = data["spellbook_state"] if data["version"] >= 2 else "unfound"
     saved_achievements = data.get("achievements", {})
     achievements.update({key: saved_achievements.get(key, False) for key in ACHIEVEMENTS})
+    rare_scrolls_found[:] = data["rare_scrolls_found"] if data["version"] == 3 else []
+    slow_print(f"Welcome back, {player['name'] or 'Unnamed Apprentice'}!")
     slow_print(f"Game loaded from {path}.")
 
 
@@ -1096,13 +1322,10 @@ def ask_yes_no(prompt):
 
 def main_hall():
     while True:
-        upcoming = next_boss_details()
-        slow_print("\n🌌 Endless Ascendant Mode" if endless_mode else "\n🏛️ You enter the Academy Main Hall.")
-        if endless_mode:
-            slow_print(f"Next challenge: #{upcoming['number']} {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        else:
-            slow_print(f"Campaign boss {upcoming['number']}/15: {upcoming['name']} — {upcoming['hp']} HP, {upcoming['atk']} attack")
-        slow_print("1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss\n5. Rest (restore HP and Mana)\n6. View Status\n7. Quit Game\n8. Save Game\n9. Load Game")
+        section_header("🌌 Endless Ascendant Mode" if endless_mode else "🏛️ You enter the Academy Main Hall.")
+        slow_print("\nExplore and prepare\n1. Explore Hallway\n2. Visit Shop\n3. Attend Lessons\n4. Face the Boss")
+        slow_print("\nApprentice\n5. Rest (restore HP and Mana)\n6. View Status")
+        slow_print("\nGame\n7. Quit Game\n8. Save Game\n9. Load Game")
         choice = ask("Choose an option")
         if choice == "1":
             result = random_encounter()

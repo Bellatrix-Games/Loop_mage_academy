@@ -34,7 +34,7 @@ Python packages are required.
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
 
-The Academy's roaming monsters include the Grimoire Gremlin, Soul-Vat Skeleton, Hexfang Wolf, Cinderhide Orc, and Rogue Arcanist.
+The Academy's roaming monsters include weaker Animated Quills, Dust Sprites, and Runaway Homunculi alongside Grimoire Gremlins, Soul-Vat Skeletons, Hexfang Wolves, Cinderhide Orcs, and Rogue Arcanists.
 
 ## Requirements
 
@@ -47,6 +47,28 @@ No third-party packages are required.
 
 There are no packaged releases yet. Download the source code and run it with
 Python:
+
+### Windows PowerShell
+
+Install Python 3 if needed, then run these commands in PowerShell. The ZIP
+extracts into a `lazerus_the_academy_trials-main` subfolder, so change into
+that folder before starting the game:
+
+```powershell
+$zip = "$env:TEMP\lazerus.zip"
+$dest = "$HOME\Downloads\Lazerus"
+Invoke-WebRequest "https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip" -OutFile $zip
+Expand-Archive $zip -DestinationPath $dest -Force
+Set-Location "$dest\lazerus_the_academy_trials-main"
+python --version
+python .\lazerus_the_academy_trials.py
+```
+
+The ZIP is a snapshot and does not update automatically. To get future updates,
+download and extract the ZIP again using the same destination; `-Force`
+replaces the game files. Your `lazerus_save.json` is not included in the ZIP
+and stays in the game folder when you update it this way. If you extract to a
+different folder, copy your save file there before playing.
 
 1. [Download the repository as a ZIP](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)
    and extract it, or clone it with Git:
@@ -75,6 +97,19 @@ The game asks which display mode to use:
 After naming your apprentice, you can choose to view or skip a quick tutorial.
 Combat recaps show damage dealt, rewards, and achievements earned during the battle.
 Damage is capped at the enemy's remaining HP, including damage from burn and reflected attacks.
+The classroom groups attack, defense, healing, and training choices, and shows
+the gems available. Replacement spells list any shop or training damage bonuses
+they keep; those bonuses are already included in the displayed damage range.
+
+The hall, shop, and classroom have distinct section headers. Victories and
+level-ups are highlighted in green, and phase-two warnings in yellow, on
+supported terminals. HP bars are red and mana bars are blue. Output without
+terminal color support stays uncolored; set `NO_COLOR=1` to disable color.
+On Windows, the game enables color in supported Command Prompt and PowerShell
+consoles automatically. If colors still do not appear, use Windows Terminal
+and check that the `NO_COLOR` environment variable is not set.
+After a combat choice, the game names the chosen action. Supported interactive
+terminals replace the numeric prompt with that message.
 
 ## How to Play
 
@@ -82,8 +117,8 @@ Enter the number for the menu option you want and press Enter.
 
 1. **Explore the Hallway** — Encounter monsters or receive Lazerus banter during a quiet moment.
 2. **Visit the Shop** — Buy potions and scrolls or upgrade a known spell.
-3. **Attend Lessons** — Learn spells, unlock Fireball and Ice Shard upgrades, or train an existing family.
-4. **Face the Boss** — Challenge the next boss in the campaign or Ascendant progression.
+3. **Attend Lessons** — Browse grouped attack, defense, healing, and training choices. Replacement previews show the damage bonuses they keep.
+4. **Face the Boss** — Preview the next boss and confirm or return to the hall.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
@@ -102,6 +137,11 @@ offers the choice again. Achievements are saved with progress; older game saves
 remain compatible. Basic attacks have a 10% critical-hit chance with a random
 50–80% bonus, rounded to whole damage with at least one extra point. Lazerus
 reacts to the first critical hit and occasionally to later ones.
+
+Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
+Boss progress remains available in **View Status**.
+
+After a successful load, the game welcomes you back using your saved name.
 
 ## Discord Boss Roles
 
@@ -153,9 +193,11 @@ uploads an older save.
 
 ## Spell Progression
 
-The shop increases a damage spell's range by 1 for 12 gems. Classroom training increases the damage of a Fireball or Ice Shard family by 1 per level, with the price increasing as it levels up. When you learn the next spell tier, it replaces the previous spell and retains its shop upgrades and family training; the classroom previews the resulting damage and mana cost.
+The shop increases a damage spell's range by 1 for 12 gems. Classroom training adds 1 damage to the current spell in the Fireball or Ice Shard family without replacing it; the price increases as the family levels up. Alternatively, learn a replacement: Fireball becomes **Inferno**, then **Hellfire**; Ice Shard becomes **Glacial Spike**, then **Absolute Zero**. Replacements retain shop upgrades and family training, cost more mana, and improve the family's burn or attack-weakening effect. The classroom previews the resulting damage, effect, and mana cost. Old saves automatically migrate the previous tier names.
 
 Each defeated hallway monster has a 1% chance to drop an old spellbook until you find one. Keep it until you have learned Fireball or Ice Shard, then use it in the classroom for one free training level in a family of your choice. The book is consumed, and no more drop during that playthrough. Paid training after that costs the normal price for the new level. The book and its use are saved with your progress.
+
+Hallway victories also have a separate 0.1% chance to yield a **Scroll of Meteor** or **Scroll of Blizzard**. Each kind can be found only once per playthrough; discoveries are saved even after use. These single-use scrolls deal 12–16 damage with no mana cost and can be saved for any fight. Meteor also burns for 1 damage per turn for 2 turns; Blizzard weakens the next enemy attack. Chilled players deal half direct damage with them.
 
 ## Story and Companion Updates
 
@@ -171,10 +213,25 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 - **February 15, 2027:** Dungeons, floors, and unique encounters.
 - **March 1, 2027:** Integration, playtesting, balancing, and polish.
 
+## Discord Update Posts
+
+The Discord webhook posts the current Recent Updates section every Monday at
+9:00 AM UTC. It repeats that section even if it has not changed. GitHub Actions
+may delay scheduled runs, and the repository must have its `DISCORD_WEBHOOK`
+secret configured. Real-time GitHub integration notifications are separate and
+must be managed in Discord or the repository's webhook settings.
+
 ## Recent Updates
 
 - Added achievements, critical hits, combat recaps, a boss autosave, an optional
   tutorial, and animation speed choices.
+- Added section headers, clearer victory and level-up highlights, and rare Lazerus milestone remarks.
+- Grouped classroom lessons and clarified retained replacement bonuses.
+- Grouped the main hall menu, added combat turn labels, and moved boss details to a preview with confirmation.
+- Improved compact shop readability and added colored resource bars where supported.
+- Added a saving indicator and full save path; saves still use one manual slot.
+- Broke the Compact opening story into gradually revealed sections with Enter pauses.
+- Cleared stale trailing characters from animated resource bars.
 - Added carried-over bonus previews and a rare spellbook for one free family training level.
 - Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.

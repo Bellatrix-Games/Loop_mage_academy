@@ -42,12 +42,35 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
     return filled * length + empty * (size - length)
 
 
+def enable_windows_terminal_controls():
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.windll.kernel32
+    kernel32.GetStdHandle.argtypes = [wintypes.DWORD]
+    kernel32.GetStdHandle.restype = wintypes.HANDLE
+    kernel32.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetConsoleMode.restype = wintypes.BOOL
+    kernel32.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.SetConsoleMode.restype = wintypes.BOOL
+
+    handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+    mode = wintypes.DWORD()
+    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+        return False
+    virtual_terminal_processing = 0x0004
+    return bool(mode.value & virtual_terminal_processing) or bool(
+        kernel32.SetConsoleMode(handle, mode.value | virtual_terminal_processing)
+    )
+
+
 def supports_terminal_controls():
     if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
         return False
     if os.name == "nt":
         return bool(
-            os.environ.get("WT_SESSION")
+            enable_windows_terminal_controls()
+            or os.environ.get("WT_SESSION")
             or os.environ.get("ANSICON")
             or os.environ.get("ConEmuANSI") == "ON"
             or os.environ.get("TERM_PROGRAM") == "vscode"

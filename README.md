@@ -77,6 +77,9 @@ The hall, shop, and classroom have distinct section headers. Victories and
 level-ups are highlighted in green, and phase-two warnings in yellow, on
 supported terminals. HP bars are red and mana bars are blue. Output without
 terminal color support stays uncolored; set `NO_COLOR=1` to disable color.
+On Windows, the game enables color in supported Command Prompt and PowerShell
+consoles automatically. If colors still do not appear, use Windows Terminal
+and check that the `NO_COLOR` environment variable is not set.
 After a combat choice, the game names the chosen action. Supported interactive
 terminals replace the numeric prompt with that message.
 

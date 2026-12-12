@@ -1,4 +1,5 @@
 import contextlib
+import ctypes
 import io
 import json
 import os
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import lazerus_the_academy_trials as game
 
@@ -90,6 +91,45 @@ class AnimationTests(BaseGameTest):
 
 
 class GameplayTests(BaseGameTest):
+    def test_windows_console_enables_colors_for_resources_and_notifications(self):
+        kernel32 = MagicMock()
+        kernel32.GetStdHandle.return_value = 123
+        kernel32.GetConsoleMode.side_effect = lambda handle, mode: setattr(mode._obj, "value", 3) or 1
+        kernel32.SetConsoleMode.return_value = 1
+        with patch.object(game.os, "name", "nt"), \
+             patch.object(ctypes, "windll", create=True) as windll, \
+             patch.dict(os.environ, {}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            windll.kernel32 = kernel32
+            game.show_status()
+            game.accent_print("Warning", "33")
+        output = self.output.getvalue()
+        self.assertIn("HP: [\033[31m", output)
+        self.assertIn("Mana: [\033[34m", output)
+        self.assertIn("\033[33mWarning", output)
+        kernel32.SetConsoleMode.assert_called_with(123, 7)
+
+    def test_windows_console_falls_back_when_ansi_cannot_be_enabled(self):
+        kernel32 = MagicMock()
+        kernel32.GetConsoleMode.return_value = 0
+        with patch.object(game.os, "name", "nt"), \
+             patch.object(ctypes, "windll", create=True) as windll, \
+             patch.dict(os.environ, {}, clear=True), \
+             patch.object(self.output, "isatty", return_value=True):
+            windll.kernel32 = kernel32
+            game.show_status()
+            game.accent_print("Warning", "33")
+        self.assertNotIn("\033[", self.output.getvalue())
+        kernel32.SetConsoleMode.assert_not_called()
+
+    def test_windows_console_does_not_reset_an_enabled_mode(self):
+        kernel32 = MagicMock()
+        kernel32.GetConsoleMode.side_effect = lambda handle, mode: setattr(mode._obj, "value", 7) or 1
+        with patch.object(ctypes, "windll", create=True) as windll:
+            windll.kernel32 = kernel32
+            self.assertTrue(game.enable_windows_terminal_controls())
+        kernel32.SetConsoleMode.assert_not_called()
+
     def test_highlights_keep_compact_text_wrapped_and_reset_color(self):
         with patch.dict(os.environ, {"TERM": "xterm"}, clear=True), \
              patch.object(self.output, "isatty", return_value=True), \

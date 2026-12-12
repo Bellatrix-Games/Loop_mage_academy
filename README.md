@@ -32,7 +32,7 @@ Python packages are required.
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
 
-The Academy's roaming monsters include the Grimoire Gremlin, Soul-Vat Skeleton, Hexfang Wolf, Cinderhide Orc, and Rogue Arcanist.
+The Academy's roaming monsters include weaker Animated Quills, Dust Sprites, and Runaway Homunculi alongside Grimoire Gremlins, Soul-Vat Skeletons, Hexfang Wolves, Cinderhide Orcs, and Rogue Arcanists.
 
 ## Requirements
 
@@ -150,9 +150,11 @@ uploads an older save.
 
 ## Spell Progression
 
-The shop increases a damage spell's range by 1 for 12 gems. Classroom training increases the damage of a Fireball or Ice Shard family by 1 per level, with the price increasing as it levels up. When you learn the next spell tier, it replaces the previous spell and retains its shop upgrades and family training; the classroom previews the resulting damage and mana cost.
+The shop increases a damage spell's range by 1 for 12 gems. Classroom training adds 1 damage to the current spell in the Fireball or Ice Shard family without replacing it; the price increases as the family levels up. Alternatively, learn a replacement: Fireball becomes **Inferno**, then **Hellfire**; Ice Shard becomes **Glacial Spike**, then **Absolute Zero**. Replacements retain shop upgrades and family training, cost more mana, and improve the family's burn or attack-weakening effect. The classroom previews the resulting damage, effect, and mana cost. Old saves automatically migrate the previous tier names.
 
 Each defeated hallway monster has a 1% chance to drop an old spellbook until you find one. Keep it until you have learned Fireball or Ice Shard, then use it in the classroom for one free training level in a family of your choice. The book is consumed, and no more drop during that playthrough. Paid training after that costs the normal price for the new level. The book and its use are saved with your progress.
+
+Hallway victories also have a separate 0.1% chance to yield a **Scroll of Meteor** or **Scroll of Blizzard**. Each kind can be found only once per playthrough; discoveries are saved even after use. These single-use scrolls deal 12–16 damage with no mana cost and can be saved for any fight. Meteor also burns for 1 damage per turn for 2 turns; Blizzard weakens the next enemy attack. Chilled players deal half direct damage with them.
 
 ## Story and Companion Updates
 

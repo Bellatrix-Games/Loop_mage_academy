@@ -12,22 +12,42 @@ COMPACT_TEXT_WIDTH = 40
 COMPACT_BAR_SIZE = 6
 COMPACT_CREDIT_PAUSE = 0.0
 SAVE_FILE = "lazerus_save.json"
+AUTOSAVE_FILE = "lazerus_autosave.json"
 SPELLBOOK_DROP_CHANCE = 0.01
+animation_speed = 1.0
+ACHIEVEMENTS = {
+    "first_monster": "First Monster Defeated",
+    "first_boss": "First Boss Defeated",
+    "campaign_complete": "Academy Trial Conquered",
+    "first_critical": "A Critical First",
+}
 RARE_SCROLL_DROP_CHANCE = 0.001
 
 
 player = {"name": "", "gems": 0, "inventory": {"potions": 0, "scrolls": []}}
 bosses_defeated = 0
 endless_mode = False
+achievements = {key: False for key in ACHIEVEMENTS}
 spellbook_state = "unfound"
 rare_scrolls_found = []
 
 
 def slow_print(text, delay=0.02):
+    if animation_speed == 0:
+        print(text)
+        return
     for char in text:
         print(char, end="", flush=True)
-        time.sleep(delay)
+        animation_pause(delay)
     print()
+
+
+_STANDARD_SLOW_PRINT = slow_print
+
+
+def animation_pause(delay):
+    if animation_speed:
+        time.sleep(delay * animation_speed)
 
 
 def ask(prompt):
@@ -104,15 +124,18 @@ def resource_bar(current, maximum, resource):
 _STANDARD_MAKE_BAR = make_bar
 
 
-def compact_print(text, delay=0.02):
-    del delay
+def compact_print(text, delay=0.02, *, animate=False):
     for line in str(text).splitlines() or [""]:
-        print(textwrap.fill(
+        wrapped = textwrap.fill(
             line,
             width=COMPACT_TEXT_WIDTH,
             break_long_words=False,
             break_on_hyphens=False,
-        ))
+        )
+        if animate:
+            _STANDARD_SLOW_PRINT(wrapped, delay)
+        else:
+            print(wrapped)
 
 
 def compact_bar(current, maximum, size=COMPACT_BAR_SIZE, filled="█", empty="░"):
@@ -125,10 +148,13 @@ def compact_resource(label, old_value, new_value, maximum):
 
 def animate_resource(label, old_value, new_value, maximum):
     steps = max(1, min(12, abs(new_value - old_value)))
+    line_width = len(f"{label}: [{make_bar(maximum, maximum)}] {maximum}/{maximum}")
     for step in range(steps + 1):
         value = round(old_value + (new_value - old_value) * step / steps)
-        print(f"\r{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}", end="", flush=True)
-        time.sleep(0.04)
+        line = f"{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}"
+        visible_width = len(f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}")
+        print(f"\r{line}{' ' * max(0, line_width - visible_width)}", end="", flush=True)
+        animation_pause(0.04)
     print()
 
 
@@ -136,7 +162,7 @@ def hit_flash(amount, target="enemy"):
     icon = "❌" if target == "player" else "✶"
     for _ in range(2):
         print(f"\r{icon} {amount} damage {icon}", end="", flush=True)
-        time.sleep(0.06)
+        animation_pause(0.06)
     print()
 
 
@@ -144,39 +170,39 @@ def spell_cast_effect(spell):
     icon = SPELL_DATA[spell][2]
     for frame in ("✨", f" → {icon}", " → 💥"):
         print(frame, end="", flush=True)
-        time.sleep(0.08)
+        animation_pause(0.08)
     print()
 
 
 def boss_warning():
     print("\n⚠️ BOSS APPROACHING", end="", flush=True)
-    time.sleep(0.15)
+    animation_pause(0.15)
     print(" ...", end="", flush=True)
-    time.sleep(0.15)
+    animation_pause(0.15)
     print(" ⚠️", flush=True)
 
 
 def closing_credits():
     slow_print(f"\nThanks for playing {GAME_NAME}!", 0.04)
-    time.sleep(1)
+    animation_pause(1)
     slow_print(f"\n             {GAME_NAME.upper()}", 0.05)
-    time.sleep(1)
+    animation_pause(1)
     slow_print("\n        Created by: Bellatrix Games", 0.04)
-    time.sleep(1)
+    animation_pause(1)
     slow_print("\n             Game Over", 0.06)
-    time.sleep(2)
+    animation_pause(2)
     slow_print("\nGoodbye, apprentice!", 0.04)
 
 
 def compact_closing_credits():
     compact_print(f"\nThanks for playing {GAME_NAME}!", delay=0)
-    time.sleep(COMPACT_CREDIT_PAUSE)
+    animation_pause(COMPACT_CREDIT_PAUSE)
     compact_print(f"\n             {GAME_NAME.upper()}", delay=0)
-    time.sleep(COMPACT_CREDIT_PAUSE)
+    animation_pause(COMPACT_CREDIT_PAUSE)
     compact_print("\n        Created by: Bellatrix Games", delay=0)
-    time.sleep(COMPACT_CREDIT_PAUSE)
+    animation_pause(COMPACT_CREDIT_PAUSE)
     compact_print("\n             Game Over", delay=0)
-    time.sleep(COMPACT_CREDIT_PAUSE)
+    animation_pause(COMPACT_CREDIT_PAUSE)
     compact_print("\nGoodbye, apprentice!", delay=0)
 
 
@@ -200,12 +226,24 @@ def choose_display_mode():
         choice = input(" > ").strip()
         if choice == "1":
             print("Standard display selected.\n")
+            choose_animation_speed()
             return "standard"
         if choice == "2":
             enable_compact_mode()
             print("Compact display selected.\n")
             return "compact"
         print("Please enter 1 for Standard or 2 for Compact.")
+
+
+def choose_animation_speed():
+    global animation_speed
+    print("Animation speed: 1. Normal  2. Fast  3. Instant")
+    while True:
+        choice = input(" > ").strip()
+        if choice in ("1", "2", "3"):
+            animation_speed = {"1": 1.0, "2": 0.5, "3": 0.0}[choice]
+            return
+        print("Please enter 1, 2, or 3.")
 
 
 BOSS_NAMES = [
@@ -227,9 +265,14 @@ SPECIAL_DESCRIPTIONS = {
 }
 
 LAZERUS_INTRO = (
-    "I'm Lazerus. I died once—rather stupidly, as it happens. Tripped over my own robes and fell into a vat of souls.",
-    f"{BOSS_NAMES[-1]} had left it lying around while making soup. "
-    "I'm back now, and I intend to cheat death…and get my vengeance.",
+    (
+        "I'm Lazerus. I died once—rather stupidly, as it happens.",
+        "Tripped over my own robes and fell into a vat of souls.",
+    ),
+    (
+        f"{BOSS_NAMES[-1]} had left it lying around while making soup.",
+        "I'm back now, and I intend to cheat death…and get my vengeance.",
+    ),
 )
 LAZERUS_HALLWAY_BANTER = (
     "Quiet. Suspiciously quiet. That's how I died, you know—no, wait, that was the robes.",
@@ -253,6 +296,11 @@ LAZERUS_BOSS_BANTER = (
     "A boss. Do try not to end up in a vat of souls.",
     "That's one of the soup chef's lieutenants. Show no mercy.",
 )
+LAZERUS_CRITICAL_BANTER = (
+    "Oh, splendid. You manage a strike like that in your first life, and I spent mine tripping over my robes.",
+    "A perfect hit? How lovely for you. In my day, the only thing I struck was the bottom of a soul vat.",
+    "Clearly death wasted its time on me. The apprentice gets the glorious blow, and I got the soup chef's vat.",
+)
 
 
 def lazerus_says(line):
@@ -261,6 +309,12 @@ def lazerus_says(line):
 
 def lazerus_banter(lines):
     lazerus_says(random.choice(lines))
+
+
+def unlock(achievement):
+    if not achievements[achievement]:
+        achievements[achievement] = True
+        slow_print(f"🏅 Achievement unlocked: {ACHIEVEMENTS[achievement]}!")
 
 
 def next_boss_details():
@@ -552,6 +606,8 @@ def award_victory(enemy, spellbook_drop=False):
     mage.gain_exp(reward)
     player["gems"] += reward
     accent_print(f"Reward: {reward} EXP and {reward} gems!", "32")
+    if not enemy.get("special"):
+        unlock("first_monster")
     lazerus_banter(LAZERUS_VICTORY_BANTER)
     if spellbook_drop and spellbook_state == "unfound" and random.random() < SPELLBOOK_DROP_CHANCE:
         spellbook_state = "held"
@@ -595,7 +651,33 @@ def boss_attack(enemy):
     hit_flash(damage, "player")
 
 
-def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=False):
+def show_combat_recap(recap):
+    new_achievements = [name for key, name in ACHIEVEMENTS.items()
+                        if achievements[key] and key not in recap["achievements_before"]]
+    reward = recap["reward"] if recap["result"] == "victory" else 0
+    slow_print(f"\nCombat recap — {recap['result'].title()}: {recap['damage']} damage dealt; "
+               f"{reward} EXP and {reward} gems earned.")
+    slow_print("Achievements earned: " + (", ".join(new_achievements) if new_achievements else "None"))
+
+
+def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=False, recap=None):
+    deferred_recap = recap is not None
+    if recap is None:
+        recap = {}
+    recap.update(damage=0, reward=enemy["reward"],
+                 achievements_before={key for key, unlocked in achievements.items() if unlocked})
+
+    def finish(result):
+        recap["result"] = result
+        if not deferred_recap:
+            show_combat_recap(recap)
+        return result
+
+    def deal_damage(amount):
+        nonlocal enemy_hp
+        recap["damage"] += min(amount, max(0, enemy_hp))
+        enemy_hp -= amount
+
     slow_print(f"\nA {enemy['name']} appears!")
     enemy_hp = enemy["hp"]
     enemy_burn_turns = enemy_burn_damage = enemy_frozen_turns = 0
@@ -647,15 +729,25 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
                 dodge_active = True
             elif isinstance(result, tuple) and result[0] == "damage":
                 damage, effect = result[1], result[2]
-                enemy_hp -= damage
+                deal_damage(damage)
                 hit_flash(damage)
         elif action == "2":
             low, high = player_attack_range
             damage = random.randint(low, high)
             if chilled:
                 damage = max(1, damage // 2)
-            slow_print(f"You strike for {damage} damage!")
-            enemy_hp -= damage
+            if random.random() < 0.10:
+                boosted = damage * random.uniform(1.5, 1.8)
+                rounded = int(boosted)
+                damage = max(damage + 1, rounded + (random.random() < boosted - rounded))
+                slow_print(f"💥 Critical hit! You strike for {damage} damage!")
+                first_critical = not achievements["first_critical"]
+                unlock("first_critical")
+                if first_critical or random.random() < 0.25:
+                    lazerus_banter(LAZERUS_CRITICAL_BANTER)
+            else:
+                slow_print(f"You strike for {damage} damage!")
+            deal_damage(damage)
             hit_flash(damage)
         elif action == "3":
             result = use_item(chilled)
@@ -663,11 +755,11 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
                 turn_used = False
             elif isinstance(result, tuple) and result[0] == "damage":
                 damage, effect = result[1], result[2]
-                enemy_hp -= damage
+                deal_damage(damage)
                 hit_flash(damage)
         elif action == "4" and can_flee:
             slow_print("You flee from battle!")
-            return "fled"
+            return finish("fled")
         else:
             slow_print("Invalid action.")
             continue
@@ -684,15 +776,15 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             slow_print(f"❄️ The enemy's next {effect[1]} attack(s) will be weakened.")
         if enemy_hp <= 0:
             award_victory(enemy, spellbook_drop)
-            return "victory"
+            return finish("victory")
         if enemy_burn_turns:
-            enemy_hp -= enemy_burn_damage
+            deal_damage(enemy_burn_damage)
             enemy_burn_turns -= 1
             slow_print(f"🔥 Burning deals {enemy_burn_damage} damage. {enemy['name']} HP: {max(0, enemy_hp)}")
             hit_flash(enemy_burn_damage)
             if enemy_hp <= 0:
                 award_victory(enemy, spellbook_drop)
-                return "victory"
+                return finish("victory")
 
         if enemy_frozen_turns:
             enemy_frozen_turns -= 1
@@ -705,12 +797,12 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
         elif reflect_active:
             damage = enemy["atk"]
             slow_print("Your barrier reflects one attack; the boss special is prevented.")
-            enemy_hp -= damage
+            deal_damage(damage)
             hit_flash(damage)
             reflect_active = False
             if enemy_hp <= 0:
                 award_victory(enemy, spellbook_drop)
-                return "victory"
+                return finish("victory")
         elif enemy.get("special"):
             boss_attack(enemy)
         else:
@@ -720,7 +812,7 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             hit_flash(damage, "player")
         if mage.hp <= 0:
             slow_print("You have fallen in battle…")
-            return "defeat"
+            return finish("defeat")
         if mage.burn_turns:
             mage.hp -= 1
             mage.burn_turns -= 1
@@ -728,14 +820,14 @@ def battle(enemy, can_flee=True, player_attack_range=(1, 2), spellbook_drop=Fals
             hit_flash(1, "player")
             if mage.hp <= 0:
                 slow_print("You have fallen in battle…")
-                return "defeat"
+                return finish("defeat")
         mage.recover_mana(1)
         if enemy.get("special") and not phase_two and enemy_hp <= enemy["hp"] // 2:
             phase_two = True
             enemy["atk"] += 2
             accent_print(f"\n⚠️ {enemy['name']} enters phase two! Attack increased by 2.", "33")
         turn += 1
-    return "defeat" if mage.hp <= 0 else "victory"
+    return finish("defeat" if mage.hp <= 0 else "victory")
 
 
 def random_encounter():
@@ -965,6 +1057,8 @@ def show_status():
     if spellbook_state == "held":
         slow_print("Old spellbook: use in the classroom after learning Fireball or Ice Shard")
     slow_print("Spells: " + ", ".join(mage.spells))
+    unlocked = [name for key, name in ACHIEVEMENTS.items() if achievements[key]]
+    slow_print("Achievements: " + (", ".join(unlocked) if unlocked else "None yet"))
     for family, level in spell_training.items():
         if level:
             slow_print(f"{family} training: Level {level + 1}")
@@ -985,14 +1079,20 @@ def boss_battle():
     lazerus_banter(LAZERUS_BOSS_BANTER)
     boss_warning()
     slow_print(f"\n💀 {boss['name']} emerges!")
-    result = battle(boss, can_flee=False, player_attack_range=(1, 2))
+    recap = {}
+    result = battle(boss, can_flee=False, player_attack_range=(1, 2), recap=recap)
     if result != "victory":
+        show_combat_recap(recap)
         return result
     bosses_defeated += 1
+    unlock("first_boss")
     if bosses_defeated == len(BOSS_NAMES):
         slow_print("\n🏆 The Celestial Devourer, the mightiest of the Academy's bosses, has fallen!")
         slow_print("\n🎉 You have conquered the Academy Trial!")
+        unlock("campaign_complete")
         lazerus_says("Death has been cheated, vengeance served. Not bad for a man who tripped over his own robes.")
+        show_combat_recap(recap)
+        save_game(AUTOSAVE_FILE, autosave=True)
         return "campaign_victory"
     slow_print(f"\n🏆 Boss {bosses_defeated} defeated! The next boss is now available.")
     if bosses_defeated % 3 == 0:
@@ -1005,6 +1105,8 @@ def boss_battle():
         slow_print("🌟 Milestone reward! +5 max HP, +2 max Mana, a potion, and full recovery!")
         animate_resource("HP", old_hp, mage.hp, mage.max_hp)
         animate_resource("Mana", old_mana, mage.mana, mage.max_mana)
+    show_combat_recap(recap)
+    save_game(AUTOSAVE_FILE, autosave=True)
     return "victory"
 
 
@@ -1016,6 +1118,8 @@ def reset_game():
     player["inventory"]["scrolls"].clear()
     bosses_defeated = 0
     endless_mode = False
+    for key in achievements:
+        achievements[key] = False
     spellbook_state = "unfound"
     rare_scrolls_found.clear()
     for upgrade in spell_upgrades.values():
@@ -1024,8 +1128,9 @@ def reset_game():
         spell_training[family] = 0
 
 
-def save_game():
-    if os.path.exists(SAVE_FILE) and not ask_yes_no("Overwrite the existing save? (yes/no)"):
+def save_game(path=None, autosave=False):
+    path = SAVE_FILE if path is None else path
+    if not autosave and os.path.exists(path) and not ask_yes_no("Overwrite the existing save? (yes/no)"):
         slow_print("Save cancelled.")
         return
     data = {
@@ -1041,19 +1146,20 @@ def save_game():
         "spell_upgrades": spell_upgrades,
         "spell_training": spell_training,
         "spellbook_state": spellbook_state,
+        "achievements": achievements,
         "rare_scrolls_found": rare_scrolls_found,
     }
     slow_print("Saving...")
     temporary_path = None
     try:
-        directory = os.path.dirname(os.path.abspath(SAVE_FILE))
+        directory = os.path.dirname(os.path.abspath(path))
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as save:
             temporary_path = save.name
             json.dump(data, save, ensure_ascii=False, indent=2)
             save.write("\n")
-        os.replace(temporary_path, SAVE_FILE)
+        os.replace(temporary_path, path)
         temporary_path = None
-        slow_print(f"Game saved to {os.path.abspath(SAVE_FILE)}.")
+        slow_print(f"{'Autosaved' if autosave else 'Game saved'} to {path}.")
     except OSError as error:
         slow_print(f"Could not save game: {error}")
     finally:
@@ -1076,6 +1182,10 @@ def validate_save(data):
             "Unsupported or missing save version.")
     if data["version"] >= 2:
         require(data.get("spellbook_state") in ("unfound", "held", "used"), "Invalid spellbook state.")
+    saved_achievements = data.get("achievements", {})
+    require(isinstance(saved_achievements, dict)
+            and all(key in ACHIEVEMENTS and type(value) is bool
+                    for key, value in saved_achievements.items()), "Invalid achievements.")
     if data["version"] == 3:
         found = data.get("rare_scrolls_found")
         require(isinstance(found, list) and all(isinstance(s, str) and s in RARE_SCROLLS for s in found)
@@ -1118,7 +1228,7 @@ def validate_save(data):
     count = data.get("bosses_defeated")
     endless = data.get("endless_mode")
     require(nonnegative(count) and type(endless) is bool
-            and (count >= len(BOSS_NAMES) if endless else count < len(BOSS_NAMES)), "Invalid campaign progress.")
+            and (count >= len(BOSS_NAMES) if endless else count <= len(BOSS_NAMES)), "Invalid campaign progress.")
     if data["version"] == 3:
         require(all(s in found for s in scrolls if s in RARE_SCROLLS)
                 and len([s for s in scrolls if s in RARE_SCROLLS]) == len(set(s for s in scrolls if s in RARE_SCROLLS)),
@@ -1127,11 +1237,26 @@ def validate_save(data):
 
 def load_game():
     global bosses_defeated, endless_mode, spellbook_state
+    path = SAVE_FILE
+    if os.path.exists(AUTOSAVE_FILE):
+        if os.path.exists(SAVE_FILE):
+            while True:
+                choice = ask("Load which save? 1. Manual  2. Boss autosave  3. Cancel")
+                if choice in ("1", "2", "3"):
+                    break
+                slow_print("Please enter 1, 2, or 3.")
+            if choice == "3":
+                slow_print("Load cancelled.")
+                return
+            if choice == "2":
+                path = AUTOSAVE_FILE
+        else:
+            path = AUTOSAVE_FILE
     if not ask_yes_no("Load the save and replace current progress? (yes/no)"):
         slow_print("Load cancelled.")
         return
     try:
-        with open(SAVE_FILE, encoding="utf-8") as save:
+        with open(path, encoding="utf-8") as save:
             data = json.load(save)
         validate_save(data)
     except (OSError, ValueError, UnicodeError) as error:
@@ -1154,9 +1279,11 @@ def load_game():
     spell_training.clear()
     spell_training.update(data["spell_training"])
     spellbook_state = data["spellbook_state"] if data["version"] >= 2 else "unfound"
+    saved_achievements = data.get("achievements", {})
+    achievements.update({key: saved_achievements.get(key, False) for key in ACHIEVEMENTS})
     rare_scrolls_found[:] = data["rare_scrolls_found"] if data["version"] == 3 else []
     slow_print(f"Welcome back, {player['name'] or 'Unnamed Apprentice'}!")
-    slow_print(f"Game loaded from {SAVE_FILE}.")
+    slow_print(f"Game loaded from {path}.")
 
 
 def ask_to_restart():
@@ -1232,6 +1359,9 @@ def main_hall():
             continue
         elif choice == "9":
             load_game()
+            if bosses_defeated == len(BOSS_NAMES) and not endless_mode:
+                if not offer_endless_mode():
+                    return
             continue
         else:
             slow_print("Invalid choice.")
@@ -1246,10 +1376,23 @@ def start_game():
     reset_game()
     slow_print(f"✨ Welcome to {GAME_NAME}!")
     slow_print("A magical trial awaits you...")
-    for line in LAZERUS_INTRO:
-        lazerus_says(line)
+    for section in LAZERUS_INTRO:
+        if slow_print is compact_print:
+            for beat in section:
+                compact_print("\n🧙 Lazerus:")
+                compact_print(f'"{beat}"', delay=0.015, animate=True)
+                input("\nPress Enter to continue...")
+        else:
+            lazerus_says(" ".join(section))
     player["name"] = ask("🧙 Lazerus: You'll help me, apprentice. First, what's your name?")
     lazerus_says(f"{player['name']}, is it? Fine. Let's go cheat death.")
+    if slow_print is compact_print:
+        input("\nPress Enter to continue...")
+    if ask_yes_no("Would you like a quick tutorial? (yes/no)"):
+        slow_print("\nChoose numbered options and press Enter. Explore to fight monsters and earn gems.")
+        slow_print("In battle, cast spells, attack, or use items. Rest in the hall to restore HP and mana.")
+        slow_print("Visit lessons for spells and the shop for supplies, then face bosses when ready.")
+        slow_print("Save and load from the hall. Boss victories also create a separate autosave.")
     main_hall()
 
 

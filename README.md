@@ -27,7 +27,9 @@ Python packages are required.
 - Monster exploration encounters and random rewards
 - Spell learning, upgrades, family training, potions, and combat scrolls
 - Leveling, EXP, gems, HP, and mana progression
-- One manual save slot for campaign and Endless Mode progress
+- A manual save slot and a separate boss-victory autosave
+- Achievements, critical hits, and combat recaps
+- An optional tutorial and adjustable animation speed
 - Lazerus's opening story, robe-related mishap, and companion banter throughout the campaign
 - Rebranded title, dialogue, and closing credits
 - Choice of Standard or Compact display mode when starting the game
@@ -88,9 +90,13 @@ available. On a mobile Python app, open and run
 
 The game asks which display mode to use:
 
-- **Standard** — animated text, spell effects, boss warnings, and full-size status bars
-- **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; spell and boss animations are skipped
+- **Standard** — animated text, spell effects, boss warnings, and full-size status bars;
+  choose normal, fast, or instant animation speed
+- **Compact** — mobile-friendly wrapped text and shorter status bars; the opening story appears gradually in short sections you advance with Enter, and spell and boss animations are skipped
 
+After naming your apprentice, you can choose to view or skip a quick tutorial.
+Combat recaps show damage dealt, rewards, and achievements earned during the battle.
+Damage is capped at the enemy's remaining HP, including damage from burn and reflected attacks.
 The classroom groups attack, defense, healing, and training choices, and shows
 the gems available. Replacement spells list any shop or training damage bonuses
 they keep; those bonuses are already included in the displayed damage range.
@@ -116,21 +122,33 @@ Enter the number for the menu option you want and press Enter.
 5. **Rest** — Restore all HP and mana.
 6. **View Status** — Check your level, EXP, resources, inventory, spells, training, and boss progress.
 7. **Quit Game** — Exit and view the closing credits.
-8. **Save Game** — Save current progress in the single save slot.
-9. **Load Game** — Replace current progress with the saved game.
+8. **Save Game** — Save current progress in the manual slot.
+9. **Load Game** — Replace current progress with a manual or boss autosave.
+
+Manual saving is available in the main hall, not during battles. The manual
+save is stored as `lazerus_save.json` in the directory where you run the game;
+saving again overwrites it after confirmation. Boss victories also save to
+`lazerus_autosave.json`, without changing the manual slot. Choose **Load Game**
+in the main hall to restore either slot; if only the autosave exists, it is
+selected automatically. Quitting or losing a battle does not autosave.
+
+The final boss is autosaved before the Endless Mode prompt. Loading that save
+offers the choice again. Achievements are saved with progress; older game saves
+remain compatible. Basic attacks have a 10% critical-hit chance with a random
+50–80% bonus, rounded to whole damage with at least one extra point. Lazerus
+reacts to the first critical hit and occasionally to later ones.
 
 Combat turns are labeled, with player HP, mana, and enemy HP shown before each choice.
 Boss progress remains available in **View Status**.
 
-Saving is manual and available in the main hall, not during battles. The save is stored as `lazerus_save.json` in the directory where you run the game. Saving again overwrites the slot after confirmation; quitting or losing a battle does not save automatically. To resume, start the game and choose **Load Game** in the main hall. After a successful load, the game welcomes you back using your saved name.
+After a successful load, the game welcomes you back using your saved name.
 
 ## Discord Boss Roles
 
 If your Discord server runs the Lazerus boss bot, save your game and use
-`/claim-boss-roles` there to upload `lazerus_save.json`. You'll receive one
+`/claim-boss-roles` there to upload your manual or boss autosave JSON file. You'll receive one
 server role for each campaign boss defeated, including earlier bosses you
-haven't claimed yet. To claim the final boss, enter Endless Ascendant Mode
-after winning and save from the main hall.
+haven't claimed yet. The final-boss autosave can be used immediately after winning.
 
 These are Discord **server roles**, not profile badges. Saves are editable, so
 roles are for fun rather than verified proof of victory. Your uploaded save is
@@ -189,7 +207,6 @@ Lazerus is a warlock who died after tripping over his robes and falling into a v
 
 These are planned targets, not guaranteed release dates. Updates will be reviewed before being added to the game.
 
-- **December 21, 2026:** Achievements and critical hits with Lazerus's reactions.
 - **January 4, 2027:** Level 5 specializations: Pyromancer, Cryomancer, and Arcanist.
 - **January 18, 2027:** Equipment slots, items, and rare boss drops.
 - **February 1, 2027:** Quests with progress tracking and rewards.
@@ -206,11 +223,15 @@ must be managed in Discord or the repository's webhook settings.
 
 ## Recent Updates
 
+- Added achievements, critical hits, combat recaps, a boss autosave, an optional
+  tutorial, and animation speed choices.
 - Added section headers, clearer victory and level-up highlights, and rare Lazerus milestone remarks.
 - Grouped classroom lessons and clarified retained replacement bonuses.
 - Grouped the main hall menu, added combat turn labels, and moved boss details to a preview with confirmation.
 - Improved compact shop readability and added colored resource bars where supported.
 - Added a saving indicator and full save path; saves still use one manual slot.
+- Broke the Compact opening story into gradually revealed sections with Enter pauses.
+- Cleared stale trailing characters from animated resource bars.
 - Added carried-over bonus previews and a rare spellbook for one free family training level.
 - Added manual save/load and corrected spell upgrades, burn, freeze, and the Endless Mode prompt.
 - Rebranded the game as **Lazerus: The Academy Trials**.

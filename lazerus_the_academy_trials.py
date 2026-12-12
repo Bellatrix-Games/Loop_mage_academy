@@ -125,9 +125,12 @@ def compact_resource(label, old_value, new_value, maximum):
 
 def animate_resource(label, old_value, new_value, maximum):
     steps = max(1, min(12, abs(new_value - old_value)))
+    line_width = len(f"{label}: [{make_bar(maximum, maximum)}] {maximum}/{maximum}")
     for step in range(steps + 1):
         value = round(old_value + (new_value - old_value) * step / steps)
-        print(f"\r{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}", end="", flush=True)
+        line = f"{label}: [{resource_bar(value, maximum, label)}] {value}/{maximum}"
+        visible_width = len(f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}")
+        print(f"\r{line}{' ' * max(0, line_width - visible_width)}", end="", flush=True)
         time.sleep(0.04)
     print()
 

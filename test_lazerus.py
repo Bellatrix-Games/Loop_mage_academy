@@ -258,6 +258,14 @@ class GameplayTests(BaseGameTest):
             game.show_status()
         self.assertNotIn("\033[", self.output.getvalue())
 
+    def test_resource_animation_clears_stale_digit_when_value_shrinks(self):
+        with patch.object(self.output, "isatty", return_value=False), \
+             patch.object(game.time, "sleep"):
+            STANDARD_RESOURCE("Mana", 12, 8, 12)
+        lines = self.output.getvalue().splitlines()
+        self.assertIn("8/12 ", lines[-1])
+        self.assertNotIn("8/122", self.output.getvalue())
+
     def test_combat_choice_announces_player_action_and_ignores_invalid_choices(self):
         game.mage.max_hp = game.mage.hp = 100
         game.mage.spells = ["Spark"]

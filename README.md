@@ -46,6 +46,28 @@ No third-party packages are required.
 There are no packaged releases yet. Download the source code and run it with
 Python:
 
+### Windows PowerShell
+
+Install Python 3 if needed, then run these commands in PowerShell. The ZIP
+extracts into a `lazerus_the_academy_trials-main` subfolder, so change into
+that folder before starting the game:
+
+```powershell
+$zip = "$env:TEMP\lazerus.zip"
+$dest = "$HOME\Downloads\Lazerus"
+Invoke-WebRequest "https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip" -OutFile $zip
+Expand-Archive $zip -DestinationPath $dest -Force
+Set-Location "$dest\lazerus_the_academy_trials-main"
+python --version
+python .\lazerus_the_academy_trials.py
+```
+
+The ZIP is a snapshot and does not update automatically. To get future updates,
+download and extract the ZIP again using the same destination; `-Force`
+replaces the game files. Your `lazerus_save.json` is not included in the ZIP
+and stays in the game folder when you update it this way. If you extract to a
+different folder, copy your save file there before playing.
+
 1. [Download the repository as a ZIP](https://github.com/Bellatrix-Games/lazerus_the_academy_trials/archive/refs/heads/main.zip)
    and extract it, or clone it with Git:
 

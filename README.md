@@ -174,6 +174,14 @@ These are planned targets, not guaranteed release dates. Updates will be reviewe
 - **February 15, 2027:** Dungeons, floors, and unique encounters.
 - **March 1, 2027:** Integration, playtesting, balancing, and polish.
 
+## Discord Update Posts
+
+The Discord webhook posts the current Recent Updates section every Monday at
+9:00 AM UTC. It repeats that section even if it has not changed. GitHub Actions
+may delay scheduled runs, and the repository must have its `DISCORD_WEBHOOK`
+secret configured. Real-time GitHub integration notifications are separate and
+must be managed in Discord or the repository's webhook settings.
+
 ## Recent Updates
 
 - Added section headers, clearer victory and level-up highlights, and rare Lazerus milestone remarks.

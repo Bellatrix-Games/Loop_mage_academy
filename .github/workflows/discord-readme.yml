@@ -1,7 +1,8 @@
-name: Post game guide to Discord
+name: Post weekly game updates to Discord
 
 on:
-  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
 
 permissions:
   contents: read
@@ -11,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Post README guide and updates
+      - name: Post recent game updates
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: python .github/scripts/post_readme_to_discord.py

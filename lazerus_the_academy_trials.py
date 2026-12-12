@@ -39,6 +39,9 @@ def slow_print(text, delay=0.02):
     print()
 
 
+_STANDARD_SLOW_PRINT = slow_print
+
+
 def animation_pause(delay):
     if animation_speed:
         time.sleep(delay * animation_speed)
@@ -59,15 +62,18 @@ def make_bar(current, maximum, size=10, filled="█", empty="░"):
 _STANDARD_MAKE_BAR = make_bar
 
 
-def compact_print(text, delay=0.02):
-    del delay
+def compact_print(text, delay=0.02, *, animate=False):
     for line in str(text).splitlines() or [""]:
-        print(textwrap.fill(
+        wrapped = textwrap.fill(
             line,
             width=COMPACT_TEXT_WIDTH,
             break_long_words=False,
             break_on_hyphens=False,
-        ))
+        )
+        if animate:
+            _STANDARD_SLOW_PRINT(wrapped, delay)
+        else:
+            print(wrapped)
 
 
 def compact_bar(current, maximum, size=COMPACT_BAR_SIZE, filled="█", empty="░"):
@@ -80,9 +86,12 @@ def compact_resource(label, old_value, new_value, maximum):
 
 def animate_resource(label, old_value, new_value, maximum):
     steps = max(1, min(12, abs(new_value - old_value)))
+    line_width = len(f"{label}: [{make_bar(maximum, maximum)}] {maximum}/{maximum}")
     for step in range(steps + 1):
         value = round(old_value + (new_value - old_value) * step / steps)
-        print(f"\r{label}: [{make_bar(value, maximum)}] {value}/{maximum}", end="", flush=True)
+        line = f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}"
+        visible_width = len(f"{label}: [{make_bar(value, maximum)}] {value}/{maximum}")
+        print(f"\r{line}{' ' * max(0, line_width - visible_width)}", end="", flush=True)
         animation_pause(0.04)
     print()
 
@@ -194,9 +203,14 @@ SPECIAL_DESCRIPTIONS = {
 }
 
 LAZERUS_INTRO = (
-    "I'm Lazerus. I died once—rather stupidly, as it happens. Tripped over my own robes and fell into a vat of souls.",
-    f"{BOSS_NAMES[-1]} had left it lying around while making soup. "
-    "I'm back now, and I intend to cheat death…and get my vengeance.",
+    (
+        "I'm Lazerus. I died once—rather stupidly, as it happens.",
+        "Tripped over my own robes and fell into a vat of souls.",
+    ),
+    (
+        f"{BOSS_NAMES[-1]} had left it lying around while making soup.",
+        "I'm back now, and I intend to cheat death…and get my vengeance.",
+    ),
 )
 LAZERUS_HALLWAY_BANTER = (
     "Quiet. Suspiciously quiet. That's how I died, you know—no, wait, that was the robes.",
@@ -1139,10 +1153,18 @@ def start_game():
     reset_game()
     slow_print(f"✨ Welcome to {GAME_NAME}!")
     slow_print("A magical trial awaits you...")
-    for line in LAZERUS_INTRO:
-        lazerus_says(line)
+    for section in LAZERUS_INTRO:
+        if slow_print is compact_print:
+            for beat in section:
+                compact_print("\n🧙 Lazerus:")
+                compact_print(f'"{beat}"', delay=0.015, animate=True)
+                input("\nPress Enter to continue...")
+        else:
+            lazerus_says(" ".join(section))
     player["name"] = ask("🧙 Lazerus: You'll help me, apprentice. First, what's your name?")
     lazerus_says(f"{player['name']}, is it? Fine. Let's go cheat death.")
+    if slow_print is compact_print:
+        input("\nPress Enter to continue...")
     if ask_yes_no("Would you like a quick tutorial? (yes/no)"):
         slow_print("\nChoose numbered options and press Enter. Explore to fight monsters and earn gems.")
         slow_print("In battle, cast spells, attack, or use items. Rest in the hall to restore HP and mana.")

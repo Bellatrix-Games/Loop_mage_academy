@@ -14,6 +14,7 @@ import lazerus_the_academy_trials as game
 STANDARD_SPELL_EFFECT = game.spell_cast_effect
 STANDARD_BOSS_WARNING = game.boss_warning
 STANDARD_PRINT = game.slow_print
+STANDARD_RESOURCE = game.animate_resource
 
 
 class BaseGameTest(unittest.TestCase):
@@ -100,13 +101,61 @@ class AnimationTests(BaseGameTest):
         for answer, displayed in (("yes", True), ("no", False)):
             self.output.seek(0)
             self.output.truncate()
-            with patch.object(game, "ask", side_effect=["Apprentice", answer]), \
+            with patch("builtins.input", return_value=""), \
+                 patch.object(game.time, "sleep"), \
+                 patch.object(game, "ask", side_effect=["Apprentice", answer]), \
                  patch.object(game, "main_hall"):
                 game.start_game()
             self.assertEqual("Choose numbered options" in self.output.getvalue(), displayed)
 
 
 class GameplayTests(BaseGameTest):
+    def test_compact_opening_pauses_between_animated_story_beats(self):
+        snapshots = []
+        answers = iter(["", "", "", "", "Apprentice", "", "no"])
+
+        def respond(prompt):
+            snapshots.append((prompt, self.output.getvalue()))
+            return next(answers)
+
+        with patch("builtins.input", side_effect=respond), \
+             patch.object(game.time, "sleep") as sleep, \
+             patch.object(game, "main_hall") as main_hall:
+            game.start_game()
+
+        self.assertEqual([prompt for prompt, _ in snapshots], [
+            "\nPress Enter to continue...", "\nPress Enter to continue...",
+            "\nPress Enter to continue...", "\nPress Enter to continue...",
+            " > ", "\nPress Enter to continue...", " > ",
+        ])
+        self.assertIn("I died once", " ".join(snapshots[0][1].split()))
+        self.assertIn('🧙 Lazerus:\n"', snapshots[0][1])
+        self.assertNotIn("Tripped over", snapshots[0][1])
+        self.assertIn("Tripped over", snapshots[1][1])
+        self.assertNotIn("making soup", snapshots[1][1])
+        self.assertIn("making soup", snapshots[2][1])
+        self.assertNotIn("what's your name?", snapshots[3][1])
+        self.assertIn("Apprentice, is it?", snapshots[5][1])
+        sleep.assert_any_call(0.015)
+        main_hall.assert_called_once()
+
+    def test_standard_opening_does_not_add_compact_pauses(self):
+        with patch.object(game, "slow_print", STANDARD_PRINT), \
+             patch.object(game.time, "sleep"), \
+             patch("builtins.input", side_effect=["Apprentice", "no"]) as user_input, \
+             patch.object(game, "main_hall") as main_hall:
+            game.start_game()
+        self.assertEqual([call.args[0] for call in user_input.call_args_list], [" > ", " > "])
+        main_hall.assert_called_once()
+
+    def test_resource_animation_clears_stale_digit_when_value_shrinks(self):
+        with patch.object(self.output, "isatty", return_value=False), \
+             patch.object(game.time, "sleep"):
+            STANDARD_RESOURCE("Mana", 12, 7, 12)
+        lines = self.output.getvalue().splitlines()
+        self.assertIn("7/12 ", lines[-1])
+        self.assertNotIn("7/122", self.output.getvalue())
+
     def test_combat_recap_counts_actual_damage_rewards_and_new_achievements(self):
         enemy = {"name": "Target", "hp": 1, "atk": 1, "reward": 4}
         with patch.object(game, "ask", return_value="2"), \
@@ -446,8 +495,8 @@ class SaveTests(BaseGameTest):
                 cwd=self.directory.name, capture_output=True, timeout=10, check=True,
             ).stdout
 
-        self.assertIn("Game saved", run_game("2\nSaved Apprentice\nno\n8\n7\n"))
-        output = run_game("2\nNew Apprentice\nno\n9\nyes\n6\n7\n")
+        self.assertIn("Game saved", run_game("2\n\n\n\n\nSaved Apprentice\n\nno\n8\n7\n"))
+        output = run_game("2\n\n\n\n\nNew Apprentice\n\nno\n9\nyes\n6\n7\n")
         self.assertIn("Game loaded", output)
         self.assertIn("Name: Saved Apprentice", output)
 

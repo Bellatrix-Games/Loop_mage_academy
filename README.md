@@ -70,7 +70,7 @@ The game asks which display mode to use:
 
 - **Standard** — animated text, spell effects, boss warnings, and full-size status bars;
   choose normal, fast, or instant animation speed
-- **Compact** — mobile-friendly wrapped text and shorter status bars; spell and boss animations are skipped
+- **Compact** — mobile-friendly wrapped text and shorter status bars; the opening story appears gradually in short sections you advance with Enter, and spell and boss animations are skipped
 
 After naming your apprentice, you can choose to view or skip a quick tutorial.
 Combat recaps show damage dealt, rewards, and achievements earned during the battle.

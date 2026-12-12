@@ -67,7 +67,7 @@ available. On a mobile Python app, open and run
 The game asks which display mode to use:
 
 - **Standard** — animated text, spell effects, boss warnings, and full-size status bars
-- **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; spell and boss animations are skipped
+- **Compact** — mobile-friendly wrapped text, shorter status bars, and spaced shop and classroom options; press Enter between opening story sections, and spell and boss animations are skipped
 
 The classroom groups attack, defense, healing, and training choices, and shows
 the gems available. Replacement spells list any shop or training damage bonuses

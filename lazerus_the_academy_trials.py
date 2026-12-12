@@ -1248,8 +1248,12 @@ def start_game():
     slow_print("A magical trial awaits you...")
     for line in LAZERUS_INTRO:
         lazerus_says(line)
+        if slow_print is compact_print:
+            input("\nPress Enter to continue...")
     player["name"] = ask("🧙 Lazerus: You'll help me, apprentice. First, what's your name?")
     lazerus_says(f"{player['name']}, is it? Fine. Let's go cheat death.")
+    if slow_print is compact_print:
+        input("\nPress Enter to continue...")
     main_hall()
 
 
